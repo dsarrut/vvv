@@ -2187,13 +2187,19 @@ class SliceViewer:
                 )
 
     def action_next_image(self):
-        next_id = self.controller.get_next_image_id(self.image_id)
+        # Shift goes to the previous image (vim style: n / N)
+        mods = self.controller.gui.interaction.modifiers if self.controller.gui else {}
+        backward = mods.get("shift", False)
+        next_id = self.controller.get_next_image_id(
+            self.image_id, step=-1 if backward else 1
+        )
         if next_id and next_id != self.image_id:
             self.controller.layout[self.tag] = next_id
             self.controller.ui_needs_refresh = True
             vs = self.controller.view_states.get(next_id)
             name = vs.volume.name if vs else ""
-            self.controller.status_message = f"Next: {name}"
+            label = "Previous" if backward else "Next"
+            self.controller.status_message = f"{label}: {name}"
 
     def action_reset_view(self):
         # Check if either Left Shift or Right Shift is currently held down

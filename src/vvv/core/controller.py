@@ -119,14 +119,16 @@ class Controller:
             self.next_image_id += 1
             return img_id
 
-    def get_next_image_id(self, current_id):
+    def get_next_image_id(self, current_id, step=1):
+        """The id of the image `step` places after `current_id` in the list
+        (before it if `step` < 0), wrapping around."""
         with self._state_lock:
             if not self.view_states:
                 return None
             keys = list(self.view_states.keys())
         if current_id not in keys:
             return keys[0]
-        next_idx = (keys.index(current_id) + 1) % len(keys)
+        next_idx = (keys.index(current_id) + step) % len(keys)
         return keys[next_idx]
 
     def default_viewers_orientation(self):

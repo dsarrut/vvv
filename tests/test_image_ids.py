@@ -38,3 +38,13 @@ def test_parallel_loads_get_distinct_ids(tmp_path):
         ids = list(ex.map(c.file.load_image, paths))
     assert len(set(ids)) == 8
     assert sorted(c.view_states) == sorted(ids)
+
+
+def test_get_next_image_id_steps_both_ways():
+    c = Controller()
+    c.view_states = {"1": None, "2": None, "3": None}
+    assert c.get_next_image_id("1") == "2"
+    assert c.get_next_image_id("3") == "1"  # wraps forward
+    assert c.get_next_image_id("2", step=-1) == "1"
+    assert c.get_next_image_id("1", step=-1) == "3"  # wraps backward (Shift+N)
+    assert c.get_next_image_id("unknown", step=-1) == "1"

@@ -55,6 +55,7 @@ def show_help_window(gui):
         descriptions = {
             "open_file": "Open File(s)",
             "next_image": "Next Image in List",
+            "previous_image": "Previous Image in List",
             "auto_window": "Auto Window/Level (Base)",
             "auto_window_overlay": "Auto Window/Level (Overlay)",
             "scroll_up": "Scroll Slice Up",
@@ -90,7 +91,7 @@ def show_help_window(gui):
                 return "Page Down"
             if key_name == "open_file":
                 return f"{cmd_name} + {k}"
-            if key_name == "hard_reset":
+            if key_name in ("hard_reset", "previous_image"):
                 return f"Shift + {k}"
             return str(k)
 
@@ -100,8 +101,11 @@ def show_help_window(gui):
             dpg.add_table_column(width_stretch=True)
 
             for key_id, desc in descriptions.items():
-                # Map the virtual "hard_reset" action to the physical "reset_view" key
-                lookup_key = "reset_view" if key_id == "hard_reset" else key_id
+                # Map the virtual Shift actions to the physical key
+                lookup_key = {
+                    "hard_reset": "reset_view",
+                    "previous_image": "next_image",
+                }.get(key_id, key_id)
                 val = shortcuts.get(lookup_key, "N/A")
                 if not val:
                     continue
