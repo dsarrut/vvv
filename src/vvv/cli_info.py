@@ -9,8 +9,22 @@ import SimpleITK as sitk
 
 @click.command()
 @click.argument("filepaths", nargs=-1, required=True)
-def main(filepaths):
+@click.option(
+    "--full-precision",
+    "-f",
+    is_flag=True,
+    help="Print spacing, origin and matrix with all significant digits instead of 4 decimals",
+)
+def main(filepaths, full_precision):
     """Prints metadata information for the provided medical image(s) using only headers."""
+
+    def fmt(x):
+        if full_precision:
+            # Shortest string that round-trips to the exact same double
+            s = repr(float(x))
+            return s if s.startswith("-") else " " + s
+        return f"{x: .4f}"
+
     for path in filepaths:
         print(f"--- {path} ---")
         if not os.path.exists(path):
@@ -39,18 +53,18 @@ def main(filepaths):
                 size_str += " (4D)"
             print(f"  Size:       {size_str}")
 
-            spacing_str = " ".join(f"{x:.4f}" for x in spacing)
+            spacing_str = " ".join(fmt(x).strip() for x in spacing)
             print(f"  Spacing:    {spacing_str}")
 
-            origin_str = " ".join(f"{x:.4f}" for x in origin)
+            origin_str = " ".join(fmt(x).strip() for x in origin)
             print(f"  Origin:     {origin_str}")
 
             if len(direction) >= 9:
                 m = np.array(direction[:9]).reshape(3, 3)
-                rows = [" ".join(f"{x: .4f}" for x in row) for row in m]
+                rows = [" ".join(fmt(x) for x in row) for row in m]
                 matrix_str = " ; ".join(rows)
             else:
-                matrix_str = " ".join(f"{x: .4f}" for x in direction)
+                matrix_str = " ".join(fmt(x) for x in direction)
             print(f"  Matrix:     {matrix_str}")
 
             comp_str = f"{components} component(s)"
