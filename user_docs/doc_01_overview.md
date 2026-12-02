@@ -94,4 +94,4 @@ At the bottom of the nav column:
 
 * ⚙ **Settings**: all the preferences (colors, shortcuts, behavior, ...).
 * 👶 **Beginner Mode**: shows help tooltips and help buttons (`?`) on the controls. Shown in reverse video (white background) when on.
-* ❓ **Help**: the reference window: mouse controls, keyboard shortcuts (as set), MIP keys and command-line examples.
+* ❓ **Help**: the reference window: mouse controls, keyboard shortcuts (as set), MIP keys and command-line examples. Also opened and closed with the `?` key.

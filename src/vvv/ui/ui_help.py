@@ -110,6 +110,10 @@ def show_help_window(gui):
                     dpg.add_text(format_key(key_id, val), color=ok_col)
                     dpg.add_text(desc)
 
+            with dpg.table_row():
+                dpg.add_text("?", color=ok_col)
+                dpg.add_text("Show/Hide this Help")
+
         dpg.add_spacer(height=15)
         dpg.add_text("MIP Controls (when MIP is active)", color=active_col)
         dpg.add_separator()
