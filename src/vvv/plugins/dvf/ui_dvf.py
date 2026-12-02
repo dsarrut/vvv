@@ -41,20 +41,20 @@ class DvfUI(PluginTagMixin):
                     dpg.add_text("Display Mode:", tag=self._t("display_mode_label"))
                     build_help_button(
                         "Display Mode — how the displacement vector field is visualized:\n\n"
-                        "Component: View each spatial component (X, Y, or Z) as a scalar image.\n"
+                        "4D (default): View each spatial component (X, Y, or Z) as a scalar image, like the frames of a 4D image.\n"
                         "RGB: Remap vector components to color channels (X->R, Y->G, Z->B).\n"
                         "Vector Field: Overlay 2D/3D arrow glyphs directly on the slice grid.",
                         api,
                     )
                 rad_mode = dpg.add_radio_button(
-                    items=["Component", "RGB", "Vector Field"],
-                    default_value="Component",
+                    items=["4D", "RGB", "Vector Field"],
+                    default_value="4D",
                     tag=self._t("radio_mode"),
                     callback=self._c.on_mode_changed,
                 )
                 build_beginner_tooltip(
                     rad_mode,
-                    "Select rendering mode for vector field visualization (Component, RGB color map, or 2D/3D vector arrows).",
+                    "Select rendering mode for vector field visualization (4D, RGB color map, or 2D/3D vector arrows).",
                     api,
                 )
 

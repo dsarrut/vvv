@@ -80,7 +80,7 @@ def sync_image_list_ui(gui):
                     dpg.set_value(slider_tag, vs.camera.time_idx)
 
             is_dvf = getattr(vs.volume, "is_dvf", False)
-            is_enabled = not is_dvf or vs.dvf.display_mode == "Component"
+            is_enabled = not is_dvf or vs.dvf.display_mode == "4D"
             if dpg.get_item_configuration(slider_tag)["enabled"] != is_enabled:
                 dpg.configure_item(slider_tag, enabled=is_enabled)
 
@@ -107,7 +107,7 @@ def _on_time_slider_changed(gui, vs_id, time_idx):
         return
 
     is_dvf = getattr(vs.volume, "is_dvf", False)
-    if is_dvf and vs.dvf.display_mode != "Component":
+    if is_dvf and vs.dvf.display_mode != "4D":
         if dpg.does_item_exist(f"slider_time_{vs_id}"):
             dpg.set_value(f"slider_time_{vs_id}", vs.camera.time_idx)
         return
@@ -328,7 +328,7 @@ def refresh_image_list_ui(gui):
                         dpg.add_text("4D")
 
                         is_dvf = getattr(vs.volume, "is_dvf", False)
-                        is_enabled = not is_dvf or vs.dvf.display_mode == "Component"
+                        is_enabled = not is_dvf or vs.dvf.display_mode == "4D"
 
                         reserve_w = 20 + len(str(vs.volume.num_timepoints)) * 8
                         time_slider = dpg.add_slider_int(

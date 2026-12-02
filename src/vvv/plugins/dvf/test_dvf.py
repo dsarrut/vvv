@@ -113,8 +113,8 @@ def test_dvf_component_scroll(dvf_app):
     controller, viewer, vs_id = dvf_app
     vs = controller.view_states[vs_id]
 
-    # Time scrolling is disabled in "Vector Field" mode, so we must switch to "Component"
-    vs.dvf.display_mode = "Component"
+    # Time scrolling only works in "4D" mode (the default, set here explicitly)
+    vs.dvf.display_mode = "4D"
     viewer.set_image(vs_id)
     viewer.set_orientation(ViewMode.AXIAL)
     viewer.update_crosshair_data(pix_x=2.5, pix_y=2.5)
@@ -225,7 +225,7 @@ def test_dvf_can_join_sync_group_and_sync_components(dvf_app, tmp_path):
 def test_dvf_state_defaults():
     """DVFState initializes with the correct default values for vector arrow rendering."""
     state = DVFState()
-    assert state.display_mode == "Vector Field"
+    assert state.display_mode == "4D"
     assert state.vector_sampling == 5
     assert state.vector_scale == pytest.approx(1.0)
     assert state.vector_thickness == pytest.approx(1.0)
@@ -240,7 +240,7 @@ def test_dvf_state_defaults():
 def test_dvf_state_serialization_roundtrip():
     """to_dict / from_dict preserves all DVFState fields unchanged."""
     original = DVFState()
-    original.display_mode = "Component"
+    original.display_mode = "RGB"
     original.vector_sampling = 10
     original.vector_scale = 2.5
     original.vector_thickness = 3.0
@@ -254,7 +254,7 @@ def test_dvf_state_serialization_roundtrip():
     restored = DVFState()
     restored.from_dict(original.to_dict())
 
-    assert restored.display_mode == "Component"
+    assert restored.display_mode == "RGB"
     assert restored.vector_sampling == 10
     assert restored.vector_scale == pytest.approx(2.5)
     assert restored.vector_thickness == pytest.approx(3.0)
@@ -266,6 +266,14 @@ def test_dvf_state_serialization_roundtrip():
     assert restored.vector_precision == 4
 
 
+def test_dvf_state_legacy_component_mode():
+    """A saved "Component" display mode (former name of "4D") is restored as "4D"."""
+    state = DVFState()
+    state.display_mode = "RGB"
+    state.from_dict({"display_mode": "Component"})
+    assert state.display_mode == "4D"
+
+
 def test_dvf_state_dirty_flag(dvf_app):
     """Changing a DVFState field marks the parent ViewState geometry and data as dirty."""
     controller, _, vs_id = dvf_app
@@ -274,7 +282,7 @@ def test_dvf_state_dirty_flag(dvf_app):
     vs.is_geometry_dirty = False
     vs.is_data_dirty = False
 
-    vs.dvf.display_mode = "Component"
+    vs.dvf.display_mode = "Vector Field"
 
     # pyrefly: ignore [unnecessary-comparison]
     assert vs.is_geometry_dirty is True

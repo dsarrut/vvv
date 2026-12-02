@@ -39,7 +39,7 @@ class RenderLayer:
     offset_x: int = 0
     offset_y: int = 0
     offset_slice: int = 0
-    dvf_mode: str = "Component"
+    dvf_mode: str = "4D"
     preview_override: "np.ndarray | None" = (
         None  # 2D fast preview slice, bypasses extraction
     )
@@ -662,11 +662,11 @@ class SliceRenderer:
         max_s, h, w = base_shape[s_ax], base_shape[h_ax], base_shape[w_ax]
 
         # --- 1. BASE LAYER ---
-        if getattr(base, "dvf_mode", "Component") == "Vector Field":
+        if getattr(base, "dvf_mode", "4D") == "Vector Field":
             base_rgba = np.zeros((h, w, 4), dtype=np.float32)
             base_rgba[:, :, 3] = 1.0  # Solid black
             base_norm = np.zeros((h, w), dtype=np.float32)
-        elif getattr(base, "dvf_mode", "Component") == "RGB":
+        elif getattr(base, "dvf_mode", "4D") == "RGB":
             r = SliceRenderer._extract_layer(
                 base.data_4d, False, 0, slice_idx, orientation, max_s
             )

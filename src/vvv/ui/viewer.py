@@ -2525,7 +2525,7 @@ class SliceViewer:
         if nt <= 1:
             return
 
-        if vol.is_dvf and vs.dvf.display_mode != "Component":
+        if vol.is_dvf and vs.dvf.display_mode != "4D":
             return
 
         # Loop the time index
@@ -2687,7 +2687,7 @@ class LayerPackager:
         if not vs or not vol:
             return None
 
-        dvf_mode = vs.dvf.display_mode if vol.is_dvf else "Component"
+        dvf_mode = vs.dvf.display_mode if vol.is_dvf else "4D"
 
         preview = None
 
