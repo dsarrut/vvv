@@ -479,7 +479,11 @@ def set_item_show(item, show, gui=None):
 
 # --- Shortcut keys in tooltips and menus (F2) ---
 # Virtual actions: a modifier with the key of another action
-_SHIFTED_ACTIONS = {"sync_all_wl": "sync_all", "hard_reset": "reset_view"}
+_SHIFTED_ACTIONS = {
+    "sync_all_wl": "sync_all",
+    "hard_reset": "reset_view",
+    "previous_image": "next_image",
+}
 _KEY_NAMES = {517: "Page Up", 518: "Page Down", "Up": "↑", "Down": "↓", "Left": "←", "Right": "→"}
 
 

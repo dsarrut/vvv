@@ -60,7 +60,7 @@ The first time, the window opens at 85 % of the screen; then it keeps its last s
 | <kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd> | Reset zoom & pan / also reset Window/Level and the defaults |
 | <kbd>C</kbd> | Center the view on the crosshair |
 | <kbd>W</kbd> / <kbd>X</kbd> | Auto Window/Level of the base image / of the overlay |
-| <kbd>N</kbd> | Next image of the list in the viewer |
+| <kbd>N</kbd> / <kbd>Shift</kbd>+<kbd>N</kbd> | Next / previous image of the list in the viewer |
 | <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd> | Link (or unlink) all images, spatially / for Window/Level |
 | <kbd>K</kbd> | Pixelated zoom (nearest neighbor) on / off |
 | <kbd>L</kbd> / <kbd>G</kbd> / <kbd>A</kbd> / <kbd>B</kbd> | Color legend / voxel grid / axis guide / scalebar |
