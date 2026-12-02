@@ -451,7 +451,7 @@ class DVFState:
 
     def __init__(self, parent_vs: "ViewState | None" = None):
         self._parent = parent_vs
-        self.display_mode = "Vector Field"  # Modes: "Component", "RGB", "Vector Field"
+        self.display_mode = "4D"  # Modes: "4D", "RGB", "Vector Field"
         self.vector_scale = 1.0
         self.vector_thickness = 1.0
         self.vector_min_length_arrow = 3.0
@@ -488,7 +488,7 @@ class DVFState:
             object.__setattr__(self, name, value)
             parent = getattr(self, "_parent", None)
             if parent is not None:
-                # Both geometry (arrow spacing) and data (RGB remap vs Component) need to be flagged
+                # Both geometry (arrow spacing) and data (RGB remap vs 4D) need to be flagged
                 parent.is_geometry_dirty = True
                 parent.is_data_dirty = True
             return
@@ -520,6 +520,8 @@ class DVFState:
         if not d:
             return
         self.display_mode = d.get("display_mode", self.display_mode)
+        if self.display_mode == "Component":  # Former name of the 4D mode
+            self.display_mode = "4D"
         self.vector_sampling = int(d.get("vector_sampling", self.vector_sampling))
         self.vector_scale = d.get("vector_scale", self.vector_scale)
         self.vector_thickness = d.get("vector_thickness", self.vector_thickness)

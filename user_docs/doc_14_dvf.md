@@ -19,9 +19,9 @@ The **DVF** tab of the nav column works on the DVF of the active viewer, base or
 
 ## Display Modes (DVF as base image)
 
-* **Component**: one component (X, Y or Z) as a scalar image; choose it with the 4D slider of the image list (or <kbd>←</kbd> / <kbd>→</kbd>).
+* **4D** (default): one component (X, Y or Z) as a scalar image, like the frames of a 4D image; choose it with the 4D slider of the image list (or <kbd>←</kbd> / <kbd>→</kbd>).
 * **RGB**: the three components as colors (X → red, Y → green, Z → blue).
-* **Vector Field** (default): arrows drawn on the slice grid.
+* **Vector Field**: arrows drawn on the slice grid.
 
 ---
 
