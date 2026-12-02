@@ -137,6 +137,51 @@ def test_load_2d_rgb_rgba_images(tmp_path):
     assert len(vox) == 3
 
 
+@pytest.mark.parametrize(
+    "n, dtype", [(2, np.float32), (5, np.float32), (4, np.float32), (5, np.uint16)]
+)
+def test_load_vector_image_as_4d(tmp_path, n, dtype):
+    """Multi-component images that are neither RGB(A) nor DVF open as 4D
+    images, one component per frame."""
+    data = np.zeros((4, 5, 6, n), dtype=dtype)
+    for c in range(n):
+        data[..., c] = 10 * c + 1
+    data[1, 2, 3, :] = np.arange(n) + 100
+    img = sitk.GetImageFromArray(data, isVector=True)
+    img.SetSpacing((1.5, 2.0, 2.5))
+    img.SetOrigin((-1.0, 2.0, 3.0))
+    path = str(tmp_path / "vector.mha")
+    sitk.WriteImage(img, path)
+
+    for vol in (VolumeData(path), VolumeData(path)):
+        assert vol.is_rgb is False
+        assert vol.is_dvf is False
+        assert vol.num_components == 1
+        assert vol.num_timepoints == n
+        assert vol.shape3d == (4, 5, 6)
+        assert vol.data.shape == (n, 4, 5, 6)
+        assert np.allclose(vol.spacing, (1.5, 2.0, 2.5))
+        assert np.allclose(vol.origin, (-1.0, 2.0, 3.0))
+        for c in range(n):
+            assert vol.data[c, 0, 0, 0] == 10 * c + 1
+            assert vol.data[c, 1, 2, 3] == c + 100
+
+    # Reload keeps the 4D layout
+    vol.reload()
+    assert vol.data.shape == (n, 4, 5, 6)
+    assert vol.num_timepoints == n
+
+
+def test_load_3_float_components_stays_dvf(tmp_path):
+    """3 float components remain a DVF."""
+    data = np.zeros((4, 5, 6, 3), dtype=np.float32)
+    path = str(tmp_path / "dvf.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
+    vol = VolumeData(path)
+    assert vol.is_dvf is True
+    assert vol.num_components == 3
+
+
 def test_load_workspace_relative_path_resolution(tmp_path):
     """Test that workspaces successfully resolve relative paths when absolute paths do not exist."""
     import os

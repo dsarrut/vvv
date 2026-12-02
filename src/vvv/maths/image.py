@@ -10,7 +10,12 @@ from vvv.config import COLORMAPS
 from typing import Any
 from dataclasses import dataclass, field
 from vvv.utils import get_history_path_key
-from vvv.maths.image_utils import straighten_image, extract_orientation_strings
+from vvv.maths.image_utils import (
+    extract_orientation_strings,
+    is_rgb_pixel,
+    straighten_image,
+    vector_image_to_4d,
+)
 from vvv.core.overlay_resampler import CroppedOverlay
 import logging
 
@@ -926,8 +931,12 @@ class VolumeData:
 
         import SimpleITK as sitk
 
-        self.sitk_image = straighten_image(
-            raw_sitk_image, os.path.basename(self.file_paths[0]), is_label_map=is_roi
+        self.sitk_image = vector_image_to_4d(
+            straighten_image(
+                raw_sitk_image,
+                os.path.basename(self.file_paths[0]),
+                is_label_map=is_roi,
+            )
         )
         self.data = sitk.GetArrayViewFromImage(self.sitk_image)
         is_rgb = self.sitk_image.GetNumberOfComponentsPerPixel() > 1
@@ -1421,11 +1430,7 @@ class VolumeData:
         self.spacing = np.array(self.sitk_image.GetSpacing()[:3])
         self.origin = np.array(self.sitk_image.GetOrigin()[:3])
 
-        self.is_rgb = (
-            self.num_components in [3, 4]
-            and "float" not in self.pixel_type.lower()
-            and "double" not in self.pixel_type.lower()
-        )
+        self.is_rgb = is_rgb_pixel(self.num_components, self.pixel_type)
         self.is_dvf = self.num_components > 1 and not self.is_rgb
 
         if self.is_dvf and self.data.ndim == 4:
@@ -1636,7 +1641,6 @@ class VolumeData:
 
     def reload(self):
         import SimpleITK as sitk
-        from vvv.maths.image_utils import straighten_image
 
         if not getattr(self, "file_paths", None):
             raise RuntimeError(
@@ -1646,10 +1650,12 @@ class VolumeData:
         load_kwargs = getattr(self, "_load_kwargs", {})
         try:
             new_sitk = self.read_image_from_disk(self.file_paths)
-            new_sitk = straighten_image(
-                new_sitk,
-                os.path.basename(self.file_paths[0]),
-                is_label_map=load_kwargs.get("is_roi", False),
+            new_sitk = vector_image_to_4d(
+                straighten_image(
+                    new_sitk,
+                    os.path.basename(self.file_paths[0]),
+                    is_label_map=load_kwargs.get("is_roi", False),
+                )
             )
         except Exception as e:
             logger.warning(f"Failed to reload {self.name}. Error: {e}")

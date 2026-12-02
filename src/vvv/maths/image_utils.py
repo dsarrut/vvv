@@ -45,6 +45,34 @@ def extract_orientation_strings(raw_img):
     return display_str, tooltip_str
 
 
+def is_rgb_pixel(num_components, pixel_type):
+    """True for RGB(A) pixels: 3 or 4 integer components."""
+    pixel_type = pixel_type.lower()
+    return (
+        num_components in (3, 4)
+        and "float" not in pixel_type
+        and "double" not in pixel_type
+    )
+
+
+def vector_image_to_4d(img):
+    """Multi-component 3D image which is neither RGB(A) nor a DVF (3 float
+    components) as a 4D scalar image, one component per frame (e.g. spectral
+    images with one component per energy bin)."""
+    import SimpleITK as sitk
+
+    n = img.GetNumberOfComponentsPerPixel()
+    pixel_type = img.GetPixelIDTypeAsString()
+    if (
+        n <= 1
+        or img.GetDimension() != 3
+        or is_rgb_pixel(n, pixel_type)
+        or n == 3
+    ):
+        return img
+    return sitk.JoinSeries([sitk.VectorIndexSelectionCast(img, i) for i in range(n)])
+
+
 def _is_signed_permutation(m, atol=1e-4):
     """True if the direction matrix only flips and/or swaps axes (entries 0 or ±1)."""
     p = np.round(m)

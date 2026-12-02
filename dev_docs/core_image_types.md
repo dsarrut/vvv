@@ -9,8 +9,8 @@ It serves as a specification reference for development and testing.
 |-------|-----------------------------------------------------------------------------|
 | 2D    | Single-slice image (PNG, JPG, TIFF, or any 3D image with Z=1)              |
 | 3D    | Standard volumetric image (Physical XYZ coordinates, NumPy array shape ZYX)|
-| 4D    | Time-series volume (Physical XYZ coordinates, NumPy array shape T, Z, Y, X), loaded via `4D:` prefix or CLI |
-| DVF   | Displacement Vector Field — multi-component float image (3 components). 4D time-sequences of DVFs are currently out-of-scope and not supported. |
+| 4D    | Time-series volume (Physical XYZ coordinates, NumPy array shape T, Z, Y, X), loaded via `4D:` prefix or CLI, or from a multi-component image that is neither DVF nor RGB (one component per frame) |
+| DVF   | Displacement Vector Field — float image with 3 components. 4D time-sequences of DVFs are currently out-of-scope and not supported. |
 | RGB   | Color image — 3 or 4 integer components (uint8); no Window/Level concept   |
 
 ## Summary Matrix
