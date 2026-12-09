@@ -196,6 +196,83 @@ def test_load_workspace_relative_path_resolution(tmp_path):
     )
 
 
+def test_workspace_paths_relative_to_workspace_file(tmp_path, monkeypatch):
+    """Saved image paths are relative to the workspace file and are resolved
+    against the workspace file, not the current directory, on load."""
+    import os
+    import json
+    from unittest.mock import MagicMock
+    from vvv.core.file_manager import FileManager
+    from vvv.ui.ui_sequences import load_workspace_sequence
+
+    img_dir = tmp_path / "data" / "images"
+    img_dir.mkdir(parents=True)
+    img_path = img_dir / "ct.mha"
+    sitk.WriteImage(
+        sitk.GetImageFromArray(np.zeros((3, 3, 3), dtype=np.uint8)), str(img_path)
+    )
+    ws_dir = tmp_path / "data" / "ws"
+    ws_dir.mkdir()
+    ws_path = ws_dir / "test.vvw"
+
+    # Save: the image path is relative to the workspace file
+    controller = MagicMock()
+    controller.viewers = {}
+    controller.gui = None
+    vs = MagicMock()
+    vs.display.overlay.image_id = None
+    vs.rois = {}
+    vs.profiles = {}
+    controller.view_states = {"img_1": vs}
+    vol = MagicMock()
+    vol.is_overlay_only = False
+    vol.file_paths = [str(img_path)]
+    controller.volumes = {"img_1": vol}
+    saved_ws = {}
+    monkeypatch.setattr(
+        "vvv.core.file_manager.write_json_atomic",
+        lambda path, data: saved_ws.update(data),
+    )
+    FileManager(controller).save_workspace(str(ws_path))
+    assert saved_ws["images"]["img_1"]["path"] == os.path.join(
+        "..", "images", "ct.mha"
+    )
+
+    # Load from another current directory, with the workspace and the images
+    # moved together
+    moved = tmp_path / "moved"
+    (tmp_path / "data").rename(moved)
+    moved_ws_path = moved / "ws" / "test.vvw"
+    ws_data = {
+        "version": 1.0,
+        "workspace_path": saved_ws["workspace_path"],
+        "viewers": {},
+        "images": {
+            "img_1": {
+                "path": saved_ws["images"]["img_1"]["path"],
+                "display": {},
+                "camera": {},
+                "extraction": {},
+                "dvf": {},
+                "rois": [],
+                "profiles": [],
+            }
+        },
+    }
+    with open(moved_ws_path, "w") as f:
+        json.dump(ws_data, f)
+    monkeypatch.chdir(tmp_path)
+
+    controller = MagicMock()
+    controller.file.register_image.return_value = "img_1_loaded"
+    controller.volumes = {"img_1_loaded": MagicMock()}
+    controller.view_states = MagicMock()
+    list(load_workspace_sequence(MagicMock(), controller, str(moved_ws_path)))
+    controller.file.read_image.assert_called_once_with(
+        str(moved / "images" / "ct.mha"), ignore_history=True
+    )
+
+
 def test_load_workspace_roi_json_filtering(tmp_path):
     """Test that ROI paths containing a .json file are filtered when loaded by SimpleITK."""
     import os

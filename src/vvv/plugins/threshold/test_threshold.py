@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import MagicMock, patch
 import numpy as np
@@ -309,7 +310,11 @@ class TestThresholdPlugin(unittest.TestCase):
         self.assertIn("thr_id", saved_ws["images"])
         self.assertEqual(saved_ws["images"]["thr_id"]["path"], "")
         self.assertIn("source_id", saved_ws["images"])
-        self.assertEqual(saved_ws["images"]["source_id"]["path"], source_path)
+        # Stored relative to the workspace file
+        self.assertEqual(
+            saved_ws["images"]["source_id"]["path"],
+            os.path.relpath(source_path, "/tmp"),
+        )
 
     def test_create_image_worker_snapshots_inputs_and_cancels_previous(self):
         """PB7: worker uses snapshot of data and state; launching again cancels prior worker."""
