@@ -1404,6 +1404,17 @@ def _load_workspace_sequence(gui, controller, filepath):
             return stored_path
 
         p = os.path.expanduser(stored_path)
+        if not os.path.isabs(p):
+            # Relative to the workspace file, where it is now or where it was saved
+            local_ws_dir = os.path.dirname(os.path.abspath(local_workspace_filepath))
+            candidate = os.path.normpath(os.path.join(local_ws_dir, p))
+            if os.path.exists(candidate) or not workspace_path_stored:
+                return candidate
+            stored_ws_dir = os.path.dirname(os.path.expanduser(workspace_path_stored))
+            stored_candidate = os.path.normpath(os.path.join(stored_ws_dir, p))
+            if os.path.exists(stored_candidate):
+                return stored_candidate
+            p = candidate
         if os.path.exists(p):
             return p
 

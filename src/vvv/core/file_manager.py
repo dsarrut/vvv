@@ -198,7 +198,10 @@ class FileManager:
             "images": {},
         }
 
-        # for home as ~
+        # Paths relative to the workspace file, so that the workspace and its
+        # images can be moved together
+        ws_dir = os.path.dirname(os.path.abspath(filepath))
+
         def portable_path(p):
             if not p:
                 return ""
@@ -206,11 +209,11 @@ class FileManager:
                 return [portable_path(x) for x in p]
             if isinstance(p, str) and p.startswith("4D:"):
                 return p
-            home = os.path.expanduser("~")
-            abs_p = os.path.abspath(p)
-            if abs_p.startswith(home):
-                return abs_p.replace(home, "~", 1)
-            return abs_p
+            abs_p = os.path.abspath(os.path.expanduser(p))
+            try:
+                return os.path.relpath(abs_p, ws_dir)
+            except ValueError:  # e.g. another drive on Windows
+                return abs_p
 
         # Track all image IDs currently assigned to a viewer
         active_viewer_ids = set()
