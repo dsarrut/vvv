@@ -330,3 +330,21 @@ def test_on_key_press_dictionary_changed_size_safety(headless_gui_app):
         # Cleanup injected plugin
         if roi_plugin in gui.plugins:
             gui.plugins.remove(roi_plugin)
+
+
+def test_question_mark_toggles_help(headless_gui_app):
+    """"?" (Shift + "/" on QWERTY, Shift + "," on AZERTY) toggles the help window."""
+    controller, gui, viewer, vs_id = headless_gui_app
+    from unittest.mock import patch
+    import dearpygui.dearpygui as dpg
+
+    with patch.object(gui, "show_help_window") as show_help:
+        gui.interaction.modifiers["shift"] = False
+        gui.interaction.on_key_press(None, dpg.mvKey_Slash, None)
+        show_help.assert_not_called()
+
+        gui.interaction.modifiers["shift"] = True
+        for key in (dpg.mvKey_Slash, dpg.mvKey_Comma):
+            gui.interaction.on_key_press(None, key, None)
+        assert show_help.call_count == 2
+        gui.interaction.modifiers["shift"] = False

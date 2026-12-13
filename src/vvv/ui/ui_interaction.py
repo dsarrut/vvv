@@ -1112,6 +1112,12 @@ class InteractionManager:
             self.gui.on_open_file_clicked()
             return
 
+        # "?" toggles the help window. DPG gives the key, not the character:
+        # "?" is Shift + "/" on QWERTY and Shift + "," on AZERTY.
+        if self.modifiers["shift"] and app_data in (dpg.mvKey_Slash, dpg.mvKey_Comma):
+            self.gui.show_help_window()
+            return
+
         # Plugin DICOM Browser Arrow Keys
         dicom_plugin = next(
             (p for p in self.gui.plugins if p.plugin_id == "dicom_plugin"), None

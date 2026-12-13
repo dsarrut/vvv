@@ -556,7 +556,7 @@ class MainGUI:
                     dpg.bind_item_theme(btn_help, "theme_rounded_nav")
                     if dpg.does_item_exist("icon_font_tag"):
                         dpg.bind_item_font(btn_help, "icon_font_tag")
-                    build_tooltip(btn_help, "Help & Documentation", self, always_on=True)
+                    build_tooltip(btn_help, "Help & Documentation (?)", self, always_on=True)
 
     def build_sidebar_top(self):
         """Builds the content containers without the native tab_bar."""
