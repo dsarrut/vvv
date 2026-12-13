@@ -931,13 +931,14 @@ class VolumeData:
 
         import SimpleITK as sitk
 
-        self.sitk_image = vector_image_to_4d(
-            straighten_image(
-                raw_sitk_image,
-                os.path.basename(self.file_paths[0]),
-                is_label_map=is_roi,
-            )
+        straight_sitk = straighten_image(
+            raw_sitk_image,
+            os.path.basename(self.file_paths[0]),
+            is_label_map=is_roi,
         )
+        self.sitk_image = vector_image_to_4d(straight_sitk)
+        # Vector image shown as 4D: saved back as a vector image
+        self.is_vector = self.sitk_image is not straight_sitk
         self.data = sitk.GetArrayViewFromImage(self.sitk_image)
         is_rgb = self.sitk_image.GetNumberOfComponentsPerPixel() > 1
         if is_rgb:
@@ -1650,13 +1651,12 @@ class VolumeData:
         load_kwargs = getattr(self, "_load_kwargs", {})
         try:
             new_sitk = self.read_image_from_disk(self.file_paths)
-            new_sitk = vector_image_to_4d(
-                straighten_image(
-                    new_sitk,
-                    os.path.basename(self.file_paths[0]),
-                    is_label_map=load_kwargs.get("is_roi", False),
-                )
+            straight_sitk = straighten_image(
+                new_sitk,
+                os.path.basename(self.file_paths[0]),
+                is_label_map=load_kwargs.get("is_roi", False),
             )
+            new_sitk = vector_image_to_4d(straight_sitk)
         except Exception as e:
             logger.warning(f"Failed to reload {self.name}. Error: {e}")
             raise e
@@ -1676,6 +1676,7 @@ class VolumeData:
             old_sitk = self.sitk_image
 
             self.sitk_image = new_sitk
+            self.is_vector = new_sitk is not straight_sitk
             self.data = new_data
             is_rgb = self.sitk_image.GetNumberOfComponentsPerPixel() > 1
             if is_rgb:

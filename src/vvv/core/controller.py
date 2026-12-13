@@ -442,7 +442,12 @@ class Controller:
         vol = self._volume_to_save(vs_id)
         if vol is None:
             return
-        state = self._write_image_files(vol.sitk_image, getattr(vol, "unit", None), filepath)
+        state = self._write_image_files(
+            vol.sitk_image,
+            getattr(vol, "unit", None),
+            filepath,
+            is_vector=getattr(vol, "is_vector", False),
+        )
         self._apply_saved_state(vol, filepath, state)
 
     def save_image_async(self, vs_id, filepath, on_done=None, on_error=None):
@@ -455,11 +460,12 @@ class Controller:
         if vol is None:
             return
         img, unit = vol.sitk_image, getattr(vol, "unit", None)
+        is_vector = getattr(vol, "is_vector", False)
         name = os.path.basename(filepath)
 
         def _save():
             try:
-                state = self._write_image_files(img, unit, filepath)
+                state = self._write_image_files(img, unit, filepath, is_vector)
             except Exception as e:
                 msg = f"Save failed ({name}): {e}"
                 def _handle_error():
@@ -498,10 +504,18 @@ class Controller:
         return vol
 
     @staticmethod
-    def _write_image_files(img, unit_val, filepath):
-        """Write the image and its unit sidecar JSON. Touches no app state."""
+    def _write_image_files(img, unit_val, filepath, is_vector=False):
+        """Write the image and its unit sidecar JSON. Touches no app state.
+
+        is_vector: the image was opened from a vector image and is shown as 4D,
+        it is written back as a vector image (one component per frame).
+        """
         import SimpleITK as sitk
 
+        if is_vector:
+            from vvv.maths.image_utils import image_4d_to_vector
+
+            img = image_4d_to_vector(img)
         sitk.WriteImage(img, filepath)
 
         # The unit goes to the side-car json (other keys kept)

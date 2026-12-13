@@ -73,6 +73,20 @@ def vector_image_to_4d(img):
     return sitk.JoinSeries([sitk.VectorIndexSelectionCast(img, i) for i in range(n)])
 
 
+def image_4d_to_vector(img):
+    """Inverse of vector_image_to_4d: 4D scalar image as a 3D vector image,
+    one component per frame."""
+    import SimpleITK as sitk
+
+    if img.GetDimension() != 4 or img.GetNumberOfComponentsPerPixel() != 1:
+        return img
+    size = list(img.GetSize())
+    n = size[3]
+    size[3] = 0  # Extract collapses the 4th dimension
+    frames = [sitk.Extract(img, size, [0, 0, 0, t]) for t in range(n)]
+    return sitk.Compose(frames)
+
+
 def _is_signed_permutation(m, atol=1e-4):
     """True if the direction matrix only flips and/or swaps axes (entries 0 or ±1)."""
     p = np.round(m)

@@ -172,6 +172,61 @@ def test_load_vector_image_as_4d(tmp_path, n, dtype):
     assert vol.num_timepoints == n
 
 
+def _write_vector_image(path, n=5):
+    data = np.random.default_rng(0).random((4, 5, 6, n)).astype(np.float32)
+    img = sitk.GetImageFromArray(data, isVector=True)
+    img.SetSpacing((1.5, 2.0, 2.5))
+    img.SetOrigin((-1.0, 2.0, 3.0))
+    sitk.WriteImage(img, path)
+    return data
+
+
+def test_vector_image_is_flagged(tmp_path):
+    """A vector image opened as 4D is flagged is_vector, a real 4D image is not."""
+    vec_path = str(tmp_path / "vector.mha")
+    _write_vector_image(vec_path)
+    vol = VolumeData(vec_path)
+    assert vol.is_vector is True
+    vol.reload()
+    assert vol.is_vector is True
+
+    scalar_4d = sitk.JoinSeries([sitk.Image([6, 5, 4], sitk.sitkFloat32)] * 5)
+    path_4d = str(tmp_path / "4d.mha")
+    sitk.WriteImage(scalar_4d, path_4d)
+    assert VolumeData(path_4d).is_vector is False
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+def test_save_vector_image_as_vector(tmp_path, use_async):
+    """Saving an image opened from a vector image writes a vector image back."""
+    import time
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    in_path = str(tmp_path / "vector.mha")
+    data = _write_vector_image(in_path)
+    vs_id = c.file.load_image(in_path)
+
+    out_path = str(tmp_path / "saved.mha")
+    if use_async:
+        c.save_image_async(vs_id, out_path)
+        deadline = time.time() + 10
+        while not c._main_commits and time.time() < deadline:
+            time.sleep(0.005)
+        c.run_main_thread_commits()
+    else:
+        c.save_image(vs_id, out_path)
+
+    saved = sitk.ReadImage(out_path)
+    assert saved.GetDimension() == 3
+    assert saved.GetNumberOfComponentsPerPixel() == 5
+    assert np.allclose(saved.GetSpacing(), (1.5, 2.0, 2.5))
+    assert np.allclose(saved.GetOrigin(), (-1.0, 2.0, 3.0))
+    assert np.array_equal(sitk.GetArrayFromImage(saved), data)
+
+
 def test_load_3_float_components_stays_dvf(tmp_path):
     """3 float components remain a DVF."""
     data = np.zeros((4, 5, 6, 3), dtype=np.float32)
