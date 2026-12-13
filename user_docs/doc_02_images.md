@@ -18,6 +18,7 @@ VVV relies on SimpleITK and native loaders to read standard medical imaging and 
 | **DICOM** | Directory or `.dcm` | CT, MR, PET, RT-Dose, RT-Struct series |
 | **4D Sequences** | `.nii.gz`, `.mha` | Dynamic/cardiac series, 4D respiratory phases |
 | **Displacement Fields (DVF)** | `.nii.gz`, `.mhd` | 3D deformation vector fields (3-component displacement) |
+| **Vector Images** | `.mha`, `.mhd`, `.nii.gz` | Other multi-component images (e.g. spectral images), opened as 4D images with one component per frame |
 | **Scientific Images** | `.tif`, `.png`, `.jpg` | 2D/3D microscopy or biomedical images |
 
 ---

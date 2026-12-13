@@ -1,6 +1,6 @@
 # DVF Plugin Developer Guide
 
-This plugin controls the visualization of Displacement Vector Fields (DVFs): display mode selection (Component, RGB, Vector Field), vector rendering parameters, and color mapping.
+This plugin controls the visualization of Displacement Vector Fields (DVFs): display mode selection (4D, RGB, Vector Field), vector rendering parameters, and color mapping.
 
 ## File Structure
 
@@ -37,7 +37,7 @@ This means the plugin works correctly in both cases:
 - A DVF loaded directly as the main image.
 - A DVF loaded as an overlay on top of a base image (common in registration workflows).
 
-The `is_base` flag returned by `_get_target_vs()` determines whether Display Mode selection (Component / RGB / Vector Field) is shown — it only makes sense for the base image, not for overlays which always use Vector Field mode.
+The `is_base` flag returned by `_get_target_vs()` determines whether Display Mode selection (4D / RGB / Vector Field) is shown — it only makes sense for the base image, not for overlays which always use Vector Field mode.
 
 ---
 
@@ -73,7 +73,7 @@ The `display_mode` field on `DVFState` controls the rendering path in the viewer
 
 | Mode | Description |
 |------|-------------|
-| **Component** | Each spatial component (X, Y, Z) mapped to a colormap independently |
+| **4D** (default) | Each spatial component (X, Y, Z) shown as a frame of a 4D image, mapped to a colormap independently |
 | **RGB** | X → R, Y → G, Z → B, magnitude → alpha |
 | **Vector Field** | Arrows drawn at sampled grid points, length and color encode magnitude |
 

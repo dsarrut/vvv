@@ -9,8 +9,8 @@ It serves as a specification reference for development and testing.
 |-------|-----------------------------------------------------------------------------|
 | 2D    | Single-slice image (PNG, JPG, TIFF, or any 3D image with Z=1)              |
 | 3D    | Standard volumetric image (Physical XYZ coordinates, NumPy array shape ZYX)|
-| 4D    | Time-series volume (Physical XYZ coordinates, NumPy array shape T, Z, Y, X), loaded via `4D:` prefix or CLI |
-| DVF   | Displacement Vector Field — multi-component float image (3 components). 4D time-sequences of DVFs are currently out-of-scope and not supported. |
+| 4D    | Time-series volume (Physical XYZ coordinates, NumPy array shape T, Z, Y, X), loaded via `4D:` prefix or CLI, or from a multi-component image that is neither DVF nor RGB (one component per frame) |
+| DVF   | Displacement Vector Field — float image with 3 components. 4D time-sequences of DVFs are currently out-of-scope and not supported. |
 | RGB   | Color image — 3 or 4 integer components (uint8); no Window/Level concept   |
 
 ## Summary Matrix
@@ -198,8 +198,8 @@ Load several ROIs at once (from open several images, or open several ROI from RT
 
 | Mode | Expected behavior |
 |------|-------------------|
-| Vector Field | **Default.** Renders physical 3D vectors projected onto the 2D viewing plane. The arrows maintain a true 1:1 physical scale (mm to screen pixels) that adapts natively to camera zoom. Features user-adjustable sampling (in physical mm), a scale multiplier, line thickness, and dynamic color interpolation (Cyan to Red) based on the true 3D displacement magnitude. Includes dual thresholds to filter negligible vectors or draw them as simple lines. |
-| Component | Displays the individual $dx$, $dy$, or $dz$ scalar components as a standard grayscale image. The active component is navigated via the temporal scroll shortcuts. |
+| Vector Field | Renders physical 3D vectors projected onto the 2D viewing plane. The arrows maintain a true 1:1 physical scale (mm to screen pixels) that adapts natively to camera zoom. Features user-adjustable sampling (in physical mm), a scale multiplier, line thickness, and dynamic color interpolation (Cyan to Red) based on the true 3D displacement magnitude. Includes dual thresholds to filter negligible vectors or draw them as simple lines. |
+| 4D | **Default.** Displays the individual $dx$, $dy$, or $dz$ scalar components as a standard grayscale image, like the frames of a 4D image. The active component is navigated via the temporal scroll shortcuts. |
 | RGB | Maps the 3 spatial vector components directly to the Red, Green, and Blue color channels for a rapid visual overview of directional shifts. |
 
 **Fusion Integration:** DVF images natively support being fused as an overlay on top of any standard scalar Base Image. When fused, the Vector Field is dynamically drawn over the base anatomy.
