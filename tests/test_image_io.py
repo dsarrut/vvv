@@ -233,7 +233,11 @@ def test_workspace_paths_relative_to_workspace_file(tmp_path, monkeypatch):
         "vvv.core.file_manager.write_json_atomic",
         lambda path, data: saved_ws.update(data),
     )
+    # The workspace location is stored with ~ for the home folder
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # used by expanduser on Windows
     FileManager(controller).save_workspace(str(ws_path))
+    assert saved_ws["workspace_path"] == os.path.join("~", "data", "ws", "test.vvw")
     assert saved_ws["images"]["img_1"]["path"] == os.path.join(
         "..", "images", "ct.mha"
     )

@@ -188,9 +188,16 @@ class FileManager:
         else:
             visible_viewers = ["V1", "V2", "V3", "V4"]
 
+        # Home folder as ~, so that the saved location is still meaningful on
+        # another machine (e.g. /Users/... on macOS, /home/... on Linux)
+        ws_abs_path = os.path.abspath(filepath)
+        home = os.path.expanduser("~")
+        if ws_abs_path.startswith(home + os.sep):
+            ws_abs_path = "~" + ws_abs_path[len(home) :]
+
         workspace = {
             "version": 1.0,
-            "workspace_path": os.path.abspath(filepath),
+            "workspace_path": ws_abs_path,
             "layout_mode": str(active_layout),
             "active_viewer": active_viewer_tag,
             "visible_viewers": visible_viewers,
