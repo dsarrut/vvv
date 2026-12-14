@@ -1869,14 +1869,14 @@ def test_help_texts_show_the_current_keys(headless_gui_app):
     assert f"mouse wheel, {up} / {down}" in text
     assert "Left/Right" not in text
     back, fwd = shortcut_key(gui, "time_backward"), shortcut_key(gui, "time_forward")
-    assert _time_tip_text(gui) == f"Time frame of this 4D image (keys {back} / {fwd})"
+    assert _time_tip_text(gui) == f"Frame (time or vector component) of this image (keys {back} / {fwd})"
 
     old = dict(keys)
     try:
         keys.update(toggle_mip="J", time_forward="", scroll_up="W")
         refresh_shortcut_hints(gui)
         assert "MIP Mode (J)" in dpg.get_value(mip_help) and f"W / {down}" in dpg.get_value(mip_help)
-        assert _time_tip_text(gui) == "Time frame of this 4D image"  # no key: no hint
+        assert _time_tip_text(gui) == "Frame (time or vector component) of this image"  # no key: no hint
     finally:
         keys.clear()
         keys.update(old)

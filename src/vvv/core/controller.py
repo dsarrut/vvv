@@ -446,6 +446,7 @@ class Controller:
             vol.sitk_image,
             getattr(vol, "unit", None),
             filepath,
+            dimension=getattr(vol, "dimension", None),
             is_vector=getattr(vol, "is_vector", False),
         )
         self._apply_saved_state(vol, filepath, state)
@@ -460,12 +461,15 @@ class Controller:
         if vol is None:
             return
         img, unit = vol.sitk_image, getattr(vol, "unit", None)
+        dimension = getattr(vol, "dimension", None)
         is_vector = getattr(vol, "is_vector", False)
         name = os.path.basename(filepath)
 
         def _save():
             try:
-                state = self._write_image_files(img, unit, filepath, is_vector)
+                state = self._write_image_files(
+                    img, unit, filepath, dimension=dimension, is_vector=is_vector
+                )
             except Exception as e:
                 msg = f"Save failed ({name}): {e}"
                 def _handle_error():
@@ -504,19 +508,17 @@ class Controller:
         return vol
 
     @staticmethod
-    def _write_image_files(img, unit_val, filepath, is_vector=False):
+    def _write_image_files(img, unit_val, filepath, dimension=None, is_vector=False):
         """Write the image and its unit sidecar JSON. Touches no app state.
 
-        is_vector: the image was opened from a vector image and is shown as 4D,
-        it is written back as a vector image (one component per frame).
+        The image is written as it was read (see image_to_save): with its
+        dimension (a 2D image without its single slice) and, if it was opened
+        from a vector image shown as 4D, as a vector image.
         """
         import SimpleITK as sitk
+        from vvv.maths.image_utils import image_to_save
 
-        if is_vector:
-            from vvv.maths.image_utils import image_4d_to_vector
-
-            img = image_4d_to_vector(img)
-        sitk.WriteImage(img, filepath)
+        sitk.WriteImage(image_to_save(img, dimension, is_vector), filepath)
 
         # The unit goes to the side-car json (other keys kept)
         from vvv.core.sidecar import update_sidecar

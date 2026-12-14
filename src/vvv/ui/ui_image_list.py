@@ -93,11 +93,20 @@ def sync_image_list_ui(gui):
                     dpg.set_value(input_tag, name)
 
 
+def _dimension_text(vol):
+    """Dimension of the image as read ("2D", "3D", "4D"); a vector image shown
+    as 4D is labelled with the dimension of its file."""
+    dimension = getattr(vol, "dimension", None)
+    if dimension is None:  # Image made in memory
+        dimension = 4 if vol.num_timepoints > 1 else 3
+    return f"{dimension}D"
+
+
 def _time_tip_text(gui):
-    """The 4D time slider tooltip, with the keys of the current key map."""
+    """The frame slider tooltip, with the keys of the current key map."""
     back, fwd = shortcut_key(gui, "time_backward"), shortcut_key(gui, "time_forward")
     keys = f" (keys {back} / {fwd})" if back and fwd else ""
-    return f"Time frame of this 4D image{keys}"
+    return f"Frame (time or vector component) of this image{keys}"
 
 
 def _on_time_slider_changed(gui, vs_id, time_idx):
@@ -323,10 +332,10 @@ def refresh_image_list_ui(gui):
                     # Side-car files (unit, labels, transform): shown when used
                     build_image_badge(gui, vs_id)
 
-                    if vs.volume.num_timepoints > 1:
-                        dpg.add_spacer(width=5)
-                        dpg.add_text("4D")
+                    dpg.add_spacer(width=5)
+                    dpg.add_text(_dimension_text(vs.volume))
 
+                    if vs.volume.num_timepoints > 1:
                         is_dvf = getattr(vs.volume, "is_dvf", False)
                         is_enabled = not is_dvf or vs.dvf.display_mode == "4D"
 

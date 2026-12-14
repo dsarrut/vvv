@@ -58,12 +58,14 @@ Each image entry features a row of quick actions:
 * **Show in all viewers**: shows the image in all 4 viewers.
 * **Save**: saves the image back to its file (and its unit to its `.json` [side-car file](doc_17_side_car_files.md)).
 * **Save As**: saves the image to a new file path and format.
+
+An image is saved as it was read: with its dimension (a 2D image is saved in 2D, although it is shown as a 3D image with one slice) and, for a vector image, its components.
 * **Reload**: reads the image again from disk. When the file changed on disk (or the voxels were changed in vvv), the name is shown in orange.
 * **Close**: unloads the image from memory.
 * **Side-car** (paperclip, only when the image uses [side-car files](doc_17_side_car_files.md)): grey for a unit or labels (`.json`), blue while a side-car transform (`.tfm`) is applied. Hover it to see the files; click it to turn the transform off or on, view or edit the `.json` (in a small JSON window), edit the transform in the Transform panel, or read a file again.
 
-### 4. 4D Time Slider
-For a 4D image, a time slider (`4D` ... `/ N`) follows the action buttons on the same row; <kbd>←</kbd> / <kbd>→</kbd> also change the frame.
+### 4. Dimension and Frame Slider
+The dimension of the image as read (`2D`, `3D` or `4D`) follows the action buttons on the same row. For an image with several frames (the time frames of a 4D image, or the components of a vector image), a frame slider (`/ N`) follows; <kbd>←</kbd> / <kbd>→</kbd> also change the frame.
 
 ---
 

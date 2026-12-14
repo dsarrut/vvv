@@ -55,6 +55,29 @@ def is_rgb_pixel(num_components, pixel_type):
     )
 
 
+def pad_2d_to_3d(img):
+    """2D image as a 3D image with one slice (vvv displays 3D images)."""
+    import SimpleITK as sitk
+
+    if img.GetDimension() == 2:
+        return sitk.JoinSeries([img])
+    return img
+
+
+def image_to_save(img, dimension=None, is_vector=False):
+    """Image as displayed back to the image as read: components of a vector
+    image shown as 4D composed back, single slice of a 2D image removed."""
+    import SimpleITK as sitk
+
+    if is_vector:
+        img = image_4d_to_vector(img)
+    if dimension == 2 and img.GetDimension() == 3 and img.GetSize()[2] == 1:
+        size = list(img.GetSize())
+        size[2] = 0  # Extract collapses the 3rd dimension
+        img = sitk.Extract(img, size, [0, 0, 0])
+    return img
+
+
 def vector_image_to_4d(img):
     """Multi-component 3D image which is neither RGB(A) nor a DVF (3 float
     components) as a 4D scalar image, one component per frame (e.g. spectral

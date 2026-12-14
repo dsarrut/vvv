@@ -227,6 +227,57 @@ def test_save_vector_image_as_vector(tmp_path, use_async):
     assert np.array_equal(sitk.GetArrayFromImage(saved), data)
 
 
+def test_dimension_is_recorded(tmp_path):
+    """VolumeData.dimension is the dimension of the image as read."""
+    p2 = str(tmp_path / "2d.mha")
+    sitk.WriteImage(sitk.Image([6, 5], sitk.sitkFloat32), p2)
+    p3 = str(tmp_path / "3d.mha")
+    sitk.WriteImage(sitk.Image([6, 5, 1], sitk.sitkFloat32), p3)
+    p4 = str(tmp_path / "4d.mha")
+    sitk.WriteImage(sitk.JoinSeries([sitk.Image([6, 5, 4], sitk.sitkFloat32)] * 2), p4)
+    pv = str(tmp_path / "vector.mha")
+    _write_vector_image(pv)
+    for path, dimension in ((p2, 2), (p3, 3), (p4, 4), (pv, 3)):
+        vol = VolumeData(path)
+        assert vol.dimension == dimension
+        vol.reload()
+        assert vol.dimension == dimension
+    # A 2D image and a 3D image with one slice are displayed the same way
+    assert VolumeData(p2).shape3d == VolumeData(p3).shape3d == (1, 5, 6)
+
+
+@pytest.mark.parametrize(
+    "size, components, ext",
+    [
+        ([6, 5], 1, "mha"),
+        ([6, 5, 1], 1, "mha"),
+        ([6, 5, 4], 1, "nii"),
+        ([6, 5], 5, "mha"),
+        ([6, 5], 1, "tif"),
+    ],
+)
+def test_save_keeps_dimension(tmp_path, size, components, ext):
+    """Images are saved with the dimension and components they were read with."""
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    shape = tuple(reversed(size)) + ((components,) if components > 1 else ())
+    data = np.random.default_rng(0).random(shape).astype(np.float32)
+    img = sitk.GetImageFromArray(data, isVector=components > 1)
+    in_path = str(tmp_path / f"in.{ext}")
+    sitk.WriteImage(img, in_path)
+    vs_id = c.file.load_image(in_path)
+
+    out_path = str(tmp_path / f"out.{ext}")
+    c.save_image(vs_id, out_path)
+    saved = sitk.ReadImage(out_path)
+    assert list(saved.GetSize()) == size
+    assert saved.GetNumberOfComponentsPerPixel() == components
+    assert np.array_equal(sitk.GetArrayFromImage(saved), data)
+
+
 def test_load_3_float_components_stays_dvf(tmp_path):
     """3 float components remain a DVF."""
     data = np.zeros((4, 5, 6, 3), dtype=np.float32)

@@ -13,6 +13,7 @@ from vvv.utils import get_history_path_key
 from vvv.maths.image_utils import (
     extract_orientation_strings,
     is_rgb_pixel,
+    pad_2d_to_3d,
     straighten_image,
     vector_image_to_4d,
 )
@@ -918,6 +919,9 @@ class VolumeData:
             raw_sitk_image = preloaded_sitk
         else:
             raw_sitk_image = self.read_image_from_disk(self.file_paths)
+        # Dimension of the image as read, restored when saving
+        self.dimension = raw_sitk_image.GetDimension()
+        raw_sitk_image = pad_2d_to_3d(raw_sitk_image)
 
         # Crop before straightening
         if is_roi:
@@ -1009,6 +1013,7 @@ class VolumeData:
         """
         Master router for loading images. Handles standard ITK formats,
         synchrotron/detector formats via fabio, and a custom XDR fallback.
+        2D images are returned as 2D (see pad_2d_to_3d).
         """
         import SimpleITK as sitk
 
@@ -1047,18 +1052,13 @@ class VolumeData:
             try:
                 # 99% of images (NIfTI, DICOM, MHD) load perfectly here
                 img = sitk.ReadImage(paths[0])
-                if img.GetDimension() == 2:
-                    img = sitk.JoinSeries([img])
                 img = self._apply_dicom_dose_scaling(img)
                 return img
             except RuntimeError as sitk_error:
                 # ITK threw an error (likely "Could not create IO object")
                 # Attempt to salvage the file using our pure Python AVS/XDR parser.
                 try:
-                    img = self._read_custom_avs_xdr(paths[0])
-                    if img.GetDimension() == 2:
-                        img = sitk.JoinSeries([img])
-                    return img
+                    return self._read_custom_avs_xdr(paths[0])
                 except Exception as xdr_error:
                     # If XDR also fails, it's truly a bad file. Surface the original ITK error.
                     raise RuntimeError(
@@ -1079,8 +1079,6 @@ class VolumeData:
                 reader.SetFileNames(paths)
                 reader.ForceOrthogonalDirectionOff()
                 img = reader.Execute()
-                if img.GetDimension() == 2:
-                    img = sitk.JoinSeries([img])
                 img = self._apply_dicom_dose_scaling(img)
                 return img
             except RuntimeError as sitk_error:
@@ -1651,6 +1649,8 @@ class VolumeData:
         load_kwargs = getattr(self, "_load_kwargs", {})
         try:
             new_sitk = self.read_image_from_disk(self.file_paths)
+            dimension = new_sitk.GetDimension()
+            new_sitk = pad_2d_to_3d(new_sitk)
             straight_sitk = straighten_image(
                 new_sitk,
                 os.path.basename(self.file_paths[0]),
@@ -1677,6 +1677,7 @@ class VolumeData:
 
             self.sitk_image = new_sitk
             self.is_vector = new_sitk is not straight_sitk
+            self.dimension = dimension
             self.data = new_data
             is_rgb = self.sitk_image.GetNumberOfComponentsPerPixel() > 1
             if is_rgb:
