@@ -75,9 +75,9 @@ When clicking on any viewport, it becomes the **Active Viewer** (highlighted bor
 
 ### Physical Metadata & Base/Fusion Toggle
 * **⇄ (Toggle Base / Fusion Info)**: the icon button `⇄` left of the image name (enabled when the active viewer has a Fusion overlay) toggles the panel between the **Base image** metadata and the **Fusion overlay image** metadata (the viewer display does not change). The image number `(n)` follows it.
-* **Type**: Voxel data type (e.g. `int16`, `float32`).
+* **Type**: Voxel data type (e.g. `16-bit signed integer`, `32-bit float`), preceded for a vector image (`VF`) by its number of components (e.g. `3x32-bit float`).
 * **Unit**: Physical intensity unit. Click the dropdown arrow <kbd>▾</kbd> to assign presets (`HU`, `SUV`, `SUL`, `Bq/mL`, `kBq/mL`, `Gy`, `counts`, `a.u.`) or type a custom unit (`?` = unknown). Its source follows in brackets, e.g. `(ct.json)`: the unit is kept in a [side-car file](doc_17_side_car_files.md) next to the image. After a change, a save icon writes the unit alone to that file.
-* **Size**: Voxel grid dimensions $(N_x \times N_y \times N_z)$.
+* **Size**: Voxel grid dimensions $(N_x \times N_y \times N_z)$, followed by the number of frames for a 4D image (not for a vector image: its components are in the **Type**).
 * **Spacing**: Physical voxel spacing $(\Delta x, \Delta y, \Delta z)$ in mm.
 * **Origin**: Real-world physical origin $(X_0, Y_0, Z_0)$ in mm.
 * **Matrix**: Orientation and direction cosine matrix. Hover over the field to inspect the full $3\times 3$ transformation matrix.

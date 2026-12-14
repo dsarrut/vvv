@@ -2061,3 +2061,21 @@ def test_image_list_vector_flag(headless_gui_app, tmp_path):
     _on_toggle_vector(gui, vector_id)
     refresh_image_list_ui(gui)
     assert dpg.get_item_label(tag) == "3D VF"
+
+
+def test_info_type_and_size_of_vector_image(tmp_path):
+    """Active viewer panel: a vector image (is_vector) shows its number of
+    components in the Type and no 4th dimension in the Size."""
+    import SimpleITK as sitk
+    from vvv.maths.image import VolumeData
+    from vvv.ui.gui import info_size_text, info_voxel_type_text
+
+    path = str(tmp_path / "vector.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(np.zeros((4, 5, 6, 5), np.float32), isVector=True), path)
+    vol = VolumeData(path)
+    assert info_voxel_type_text(vol) == "5x32-bit float"
+    assert info_size_text(vol) == "6 x 5 x 4"
+
+    vol.toggle_vector()  # now a 4D image: kept as is
+    assert info_voxel_type_text(vol) == "32-bit float"
+    assert info_size_text(vol) == "6 x 5 x 4 x 5"
