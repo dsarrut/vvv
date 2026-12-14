@@ -1638,6 +1638,31 @@ class VolumeData:
     def physic_coord_to_voxel_coord(self, phys):
         return (self.inverse_matrix @ (phys - self.origin)) / self.spacing
 
+    def can_toggle_vector(self):
+        """is_vector can be toggled for an image displayed as a 4D scalar image:
+        its frames are then saved as the components of a vector image."""
+        img = getattr(self, "sitk_image", None)
+        return (
+            img is not None
+            and img.GetDimension() == 4
+            and img.GetNumberOfComponentsPerPixel() == 1
+        )
+
+    def toggle_vector(self):
+        """Toggle is_vector, the dimension of the saved image following: a
+        vector image has one dimension less (its frames are its components).
+        Returns False if it cannot be toggled. The display does not change."""
+        if not self.can_toggle_vector():
+            return False
+        dimension = getattr(self, "dimension", None) or 4
+        if getattr(self, "is_vector", False):
+            self.is_vector = False
+            self.dimension = dimension + 1
+        else:
+            self.is_vector = True
+            self.dimension = dimension - 1
+        return True
+
     def reload(self):
         import SimpleITK as sitk
 

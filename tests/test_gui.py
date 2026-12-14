@@ -2031,7 +2031,8 @@ def test_workspace_keeps_the_transform_sidecar(headless_gui_app, tmp_path):
 
 
 def test_image_list_vector_flag(headless_gui_app, tmp_path):
-    """ "VF" follows the dimension only for a vector image."""
+    """The dimension is followed by "VF" for a vector image; clicking it toggles
+    is_vector and the dimension. A 3D scalar image has a plain label."""
     import SimpleITK as sitk
 
     controller, gui, viewer, scalar_id = headless_gui_app
@@ -2042,9 +2043,20 @@ def test_image_list_vector_flag(headless_gui_app, tmp_path):
     if not dpg.does_item_exist("image_list_container"):
         dpg.add_group(tag="image_list_container")
 
-    from vvv.ui.ui_image_list import refresh_image_list_ui
+    from vvv.ui.ui_image_list import refresh_image_list_ui, _on_toggle_vector
 
     refresh_image_list_ui(gui)
-    assert dpg.does_item_exist(f"vector_flag_{vector_id}")
-    assert dpg.get_value(f"vector_flag_{vector_id}") == "VF"
-    assert not dpg.does_item_exist(f"vector_flag_{scalar_id}")
+    tag = f"dimension_label_{vector_id}"
+    assert dpg.get_item_type(tag).endswith("mvButton")
+    assert dpg.get_item_label(tag) == "3D VF"
+    scalar_tag = f"dimension_label_{scalar_id}"
+    assert dpg.get_item_type(scalar_tag).endswith("mvText")
+    assert dpg.get_value(scalar_tag) == "3D"
+
+    _on_toggle_vector(gui, vector_id)
+    assert controller.ui_needs_refresh is True
+    refresh_image_list_ui(gui)
+    assert dpg.get_item_label(tag) == "4D"
+    _on_toggle_vector(gui, vector_id)
+    refresh_image_list_ui(gui)
+    assert dpg.get_item_label(tag) == "3D VF"

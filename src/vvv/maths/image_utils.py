@@ -65,16 +65,23 @@ def pad_2d_to_3d(img):
 
 
 def image_to_save(img, dimension=None, is_vector=False):
-    """Image as displayed back to the image as read: components of a vector
-    image shown as 4D composed back, single slice of a 2D image removed."""
+    """Image as displayed back to the image to save: components of a vector
+    image shown as 4D composed back, then, if the image has one dimension more
+    than `dimension`, its single slice (3rd axis) removed, e.g. a 2D image
+    displayed as 3D, or a 2D vector image saved as a 3D image (its components
+    as slices) after is_vector was toggled off."""
     import SimpleITK as sitk
 
     if is_vector:
         img = image_4d_to_vector(img)
-    if dimension == 2 and img.GetDimension() == 3 and img.GetSize()[2] == 1:
+    if (
+        dimension is not None
+        and img.GetDimension() == dimension + 1
+        and img.GetSize()[2] == 1
+    ):
         size = list(img.GetSize())
-        size[2] = 0  # Extract collapses the 3rd dimension
-        img = sitk.Extract(img, size, [0, 0, 0])
+        size[2] = 0  # Extract collapses the 3rd axis
+        img = sitk.Extract(img, size, [0] * img.GetDimension())
     return img
 
 

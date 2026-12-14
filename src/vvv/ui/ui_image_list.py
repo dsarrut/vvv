@@ -102,6 +102,36 @@ def _dimension_text(vol):
     return f"{dimension}D"
 
 
+def _build_dimension_label(gui, vs_id, vol):
+    """Dimension, then "VF" for a vector image (VolumeData.is_vector). When it
+    can be toggled, a click toggles is_vector, the dimension following."""
+    is_vector = bool(getattr(vol, "is_vector", False))
+    label = _dimension_text(vol) + (" VF" if is_vector else "")
+    tag = f"dimension_label_{vs_id}"
+    if not vol.can_toggle_vector():
+        dpg.add_text(label, tag=tag)
+        return
+    btn = dpg.add_button(
+        label=label,
+        tag=tag,
+        callback=lambda s, a, u: _on_toggle_vector(gui, u),
+        user_data=vs_id,
+    )
+    if dpg.does_item_exist("icon_button_theme"):
+        dpg.bind_item_theme(btn, "icon_button_theme")
+    if is_vector:
+        tip = "Vector image: its components are the frames, it is saved as a vector image.\nClick to save the frames as a dimension instead."
+    else:
+        tip = "Click to save the frames as the components of a vector image (VF)."
+    build_tooltip(btn, tip, gui, always_on=True)
+
+
+def _on_toggle_vector(gui, vs_id):
+    vol = gui.controller.volumes.get(vs_id)
+    if vol is not None and vol.toggle_vector():
+        gui.controller.ui_needs_refresh = True
+
+
 def _time_tip_text(gui):
     """The frame slider tooltip, with the keys of the current key map."""
     back, fwd = shortcut_key(gui, "time_backward"), shortcut_key(gui, "time_forward")
@@ -333,15 +363,7 @@ def refresh_image_list_ui(gui):
                     build_image_badge(gui, vs_id)
 
                     dpg.add_spacer(width=5)
-                    dpg.add_text(_dimension_text(vs.volume))
-                    if getattr(vs.volume, "is_vector", False):
-                        vf = dpg.add_text("VF", tag=f"vector_flag_{vs_id}")
-                        build_tooltip(
-                            vf,
-                            "Vector image: its components are the frames, it is saved as a vector image",
-                            gui,
-                            always_on=True,
-                        )
+                    _build_dimension_label(gui, vs_id, vs.volume)
 
                     if vs.volume.num_timepoints > 1:
                         is_dvf = getattr(vs.volume, "is_dvf", False)
