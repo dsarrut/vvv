@@ -132,11 +132,13 @@ def _on_toggle_vector(gui, vs_id):
         gui.controller.ui_needs_refresh = True
 
 
-def _time_tip_text(gui):
-    """The frame slider tooltip, with the keys of the current key map."""
+def _time_tip_text(gui, is_vector=False):
+    """The frame slider tooltip, with the keys of the current key map: the
+    frames are the components of a vector image (is_vector) or time frames."""
     back, fwd = shortcut_key(gui, "time_backward"), shortcut_key(gui, "time_forward")
     keys = f" (keys {back} / {fwd})" if back and fwd else ""
-    return f"Frame (time or vector component) of this image{keys}"
+    what = "Vector component" if is_vector else "Time frame"
+    return f"{what} of this image{keys}"
 
 
 def _on_time_slider_changed(gui, vs_id, time_idx):
@@ -382,8 +384,17 @@ def refresh_image_list_ui(gui):
                         )
                         dpg.add_text(f"/ {vs.volume.num_timepoints}")
                         time_tip = dpg.generate_uuid()
-                        build_tooltip(time_slider, _time_tip_text(gui), gui, text_tag=time_tip)
-                        register_shortcut_hint(gui, time_tip, lambda: _time_tip_text(gui), None, kind="fn")
+                        is_vector = bool(getattr(vs.volume, "is_vector", False))
+                        build_tooltip(
+                            time_slider, _time_tip_text(gui, is_vector), gui, text_tag=time_tip
+                        )
+                        register_shortcut_hint(
+                            gui,
+                            time_tip,
+                            lambda v=is_vector: _time_tip_text(gui, v),
+                            None,
+                            kind="fn",
+                        )
 
                     build_help_button(
                         "The 4 checkboxes assign this image to the 4 viewers (V1: Top Left, V2: Top Right, V3: Bottom Left, V4: Bottom Right).",
