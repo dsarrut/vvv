@@ -2079,3 +2079,25 @@ def test_info_type_and_size_of_vector_image(tmp_path):
     vol.toggle_vector()  # now a 4D image: kept as is
     assert info_voxel_type_text(vol) == "32-bit float"
     assert info_size_text(vol) == "6 x 5 x 4 x 5"
+
+
+def test_frame_label_of_vector_fields(tmp_path):
+    """Components of a vector field (DVF or vector image) are labelled
+    x with a 0-based subscript index (x0, x1, ...); time frames of a 4D image by their number."""
+    import SimpleITK as sitk
+    from vvv.maths.image import VolumeData
+    from vvv.utils import frame_label
+
+    path = str(tmp_path / "vector.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(np.zeros((4, 5, 6, 5), np.float32), isVector=True), path)
+    vol = VolumeData(path)
+    assert [frame_label(vol, i) for i in range(5)] == ["x\u2080", "x\u2081", "x\u2082", "x\u2083", "x\u2084"]
+    vol.toggle_vector()  # now a 4D image
+    assert [frame_label(vol, i) for i in range(5)] == ["0", "1", "2", "3", "4"]
+
+    dvf_path = str(tmp_path / "dvf.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(np.zeros((4, 5, 6, 3), np.float32), isVector=True), dvf_path)
+    assert [frame_label(VolumeData(dvf_path), i) for i in range(3)] == ["x\u2080", "x\u2081", "x\u2082"]
+    assert frame_label(vol, 11) == "11"  # 4D image: time frame
+    vol.toggle_vector()
+    assert frame_label(vol, 11) == "x\u2081\u2081"

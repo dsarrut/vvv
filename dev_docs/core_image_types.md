@@ -56,7 +56,7 @@ TrackerFunction:
 - Information Displayed:
     - Coordinates: Physical coordinates in millimeters (mm) and integer voxel indices.  
     - Pixel Values: The raw value of the base image and any active overlay (including physical units such as HU, SUV, SUL, Bq/mL, Gy; see [core_units.md](core_units.md)).  
-    - DVF Support: For Displacement Vector Fields, it displays the three vector components $[dx dy dz]$ and the calculated vector length (L2 norm) in mm.  
+    - DVF Support: For Displacement Vector Fields, it displays the three vector components $[x_0\ x_1\ x_2]$ and the calculated vector length (L2 norm) in mm.  
     - Sync Behavior: If images are in a sync group, the tracker propagates to other viewers, showing the values of linked images at the same physical world position.  
     - ROI Detection: Lists the names of all ROIs present at the current mouse position.  
 - Control: Can be toggled via the "Show Tracker" checkbox in the UI or via the shortcut defined in config.py.  
@@ -89,7 +89,7 @@ Interpolation
 | 2D   | Load and display in a viewer. The single slice is the only navigable plane. |
 | 3D   | Load and display. Spatial navigation is done through keys or mouse (no slice slider appears). |
 | 4D   | Load and display. Navigation across both spatial and temporal dimensions is done through keys or mouse (no sliders appear). |
-| DVF  | Load and display. The 3 displacement components (Dx, Dy, Dz) are exposed via temporal navigation keys/mouse (one component per "frame" via internal array axis swapping). No temporal meaning — navigation changes the "Component" rather than "Time". |
+| DVF  | Load and display. The 3 displacement components ($x_0$, $x_1$, $x_2$) are exposed via temporal navigation keys/mouse (one component per "frame" via internal array axis swapping). No temporal meaning — navigation changes the "Component" rather than "Time". |
 | RGB  | Load and display in full color. No grayscale conversion. |
 
 ---
@@ -199,7 +199,7 @@ Load several ROIs at once (from open several images, or open several ROI from RT
 | Mode | Expected behavior |
 |------|-------------------|
 | Vector Field | Renders physical 3D vectors projected onto the 2D viewing plane. The arrows maintain a true 1:1 physical scale (mm to screen pixels) that adapts natively to camera zoom. Features user-adjustable sampling (in physical mm), a scale multiplier, line thickness, and dynamic color interpolation (Cyan to Red) based on the true 3D displacement magnitude. Includes dual thresholds to filter negligible vectors or draw them as simple lines. |
-| 4D | **Default.** Displays the individual $dx$, $dy$, or $dz$ scalar components as a standard grayscale image, like the frames of a 4D image. The active component is navigated via the temporal scroll shortcuts. |
+| 4D | **Default.** Displays the individual $x_0$, $x_1$, or $x_2$ scalar components as a standard grayscale image, like the frames of a 4D image. The active component is navigated via the temporal scroll shortcuts. |
 | RGB | Maps the 3 spatial vector components directly to the Red, Green, and Blue color channels for a rapid visual overview of directional shifts. |
 
 **Fusion Integration:** DVF images natively support being fused as an overlay on top of any standard scalar Base Image. When fused, the Vector Field is dynamically drawn over the base anatomy.

@@ -8,7 +8,7 @@ import threading
 import traceback
 import collections
 import numpy as np
-from vvv.utils import fmt, ViewMode, format_pixel_value
+from vvv.utils import fmt, ViewMode, format_pixel_value, frame_label
 import dearpygui.dearpygui as dpg
 from vvv.ui.ui_fusion import FusionUI
 from vvv.ui.ui_contours import ContoursUI
@@ -1525,10 +1525,7 @@ class MainGUI:
             # 1. Update Voxel & Physical Coords
             if vs.camera.crosshair_voxel is not None:
                 if vol.num_timepoints > 1:
-                    t_val = int(vs.camera.crosshair_voxel[3])
-                    t_str = str(t_val)
-                    if getattr(vol, "is_dvf", False):
-                        t_str = ["dx", "dy", "dz"][t_val] if t_val < 3 else t_str
+                    t_str = frame_label(vol, vs.camera.crosshair_voxel[3])
                     dpg.set_value(
                         "info_vox",
                         f"{vs.camera.crosshair_voxel[0]:.1f} {vs.camera.crosshair_voxel[1]:.1f} "

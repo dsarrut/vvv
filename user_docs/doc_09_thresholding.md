@@ -18,7 +18,7 @@ Open the **Threshold** tab of the nav column. The panel works on the image of th
 
 The settings are kept per image, and saved in workspaces.
 
-For a 4D image the preview shows the current frame (`Previewing Frame: 3 / 10`), for a displacement field the current component (`Previewing Component: dx`). The tool is not available for RGB images, or while MIP is on in the viewer.
+For a 4D image the preview shows the current frame (`Previewing Frame: 3 / 10`), for a vector field (displacement field or vector image) the current component (`Previewing Component: x₀`). The tool is not available for RGB images, or while MIP is on in the viewer.
 
 ---
 

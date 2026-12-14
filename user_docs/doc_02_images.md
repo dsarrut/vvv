@@ -98,7 +98,7 @@ Below the metadata fields, quick checkboxes toggle viewport annotations:
 ### Crosshair Readout
 The **Crosshair** panel provides real-time point measurements (click its title to fold it; it folds by itself in a window less than 800 px high):
 * **Value**: Voxel intensity directly under the crosshair.
-* **Voxel**: Discrete grid index $(i, j, k)$.
+* **Voxel**: Discrete grid index $(i, j, k)$, followed by the frame of an image with frames: the time frame of a 4D image, the component of a vector field (DVF or vector image, `VF`): `x₀`, `x₁`, `x₂`, ... (numbered from 0, as the time frames)
 * **Coord**: Physical position $(X, Y, Z)$ in mm.
 * **ppm**: Pixels-per-millimeter (current zoom level).
 * **FOV**: Current visible field of view in mm $(W \times H)$.
