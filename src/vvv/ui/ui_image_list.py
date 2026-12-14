@@ -364,7 +364,6 @@ def refresh_image_list_ui(gui):
                     # Side-car files (unit, labels, transform): shown when used
                     build_image_badge(gui, vs_id)
 
-                    dpg.add_spacer(width=5)
                     _build_dimension_label(gui, vs_id, vs.volume)
 
                     if vs.volume.num_timepoints > 1:
