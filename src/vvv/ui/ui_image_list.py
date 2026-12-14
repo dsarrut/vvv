@@ -334,6 +334,14 @@ def refresh_image_list_ui(gui):
 
                     dpg.add_spacer(width=5)
                     dpg.add_text(_dimension_text(vs.volume))
+                    if getattr(vs.volume, "is_vector", False):
+                        vf = dpg.add_text("VF", tag=f"vector_flag_{vs_id}")
+                        build_tooltip(
+                            vf,
+                            "Vector image: its components are the frames, it is saved as a vector image",
+                            gui,
+                            always_on=True,
+                        )
 
                     if vs.volume.num_timepoints > 1:
                         is_dvf = getattr(vs.volume, "is_dvf", False)

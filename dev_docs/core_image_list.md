@@ -11,7 +11,7 @@ The Image List tool manages and displays all loaded images (volumes) within the 
   - **Save**: Triggers file save callbacks.
   - **Reload**: Reloads the volume from disk.
   - **Close**: Safely closes the volume and removes it from the controller.
-- **Dimension**: `VolumeData.dimension`, the dimension of the image as read (`2D`, `3D`, `4D`).
+- **Dimension**: `VolumeData.dimension`, the dimension of the image as read (`2D`, `3D`, `4D`), followed by `VF` when `VolumeData.is_vector`.
 - **Frame Slider**: Automatically appears for images with several frames (4D images, vector images), enabling scrubbing through timepoints or components.
 
 ---

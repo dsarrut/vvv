@@ -2028,3 +2028,23 @@ def test_workspace_keeps_the_transform_sidecar(headless_gui_app, tmp_path):
     restore(p300, old)
     assert space.transform.GetTranslation() == pytest.approx((3.0, -2.0, 1.0))
     assert any("another folder" in m[0] for m in said)
+
+
+def test_image_list_vector_flag(headless_gui_app, tmp_path):
+    """ "VF" follows the dimension only for a vector image."""
+    import SimpleITK as sitk
+
+    controller, gui, viewer, scalar_id = headless_gui_app
+    data = np.zeros((4, 5, 6, 5), dtype=np.float32)
+    path = str(tmp_path / "vector.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
+    vector_id = controller.file.load_image(path)
+    if not dpg.does_item_exist("image_list_container"):
+        dpg.add_group(tag="image_list_container")
+
+    from vvv.ui.ui_image_list import refresh_image_list_ui
+
+    refresh_image_list_ui(gui)
+    assert dpg.does_item_exist(f"vector_flag_{vector_id}")
+    assert dpg.get_value(f"vector_flag_{vector_id}") == "VF"
+    assert not dpg.does_item_exist(f"vector_flag_{scalar_id}")
