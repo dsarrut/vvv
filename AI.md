@@ -74,7 +74,8 @@ Most new tools and features are modular plugins located in [src/vvv/plugins/](sr
 **Warning: the doc layout does not match the global rule yet** (`~/.claude/CLAUDE.md`: finished docs in
 `docs/readme_NNN_*`, wip in `docs_dev/readme_wip_NNN_*` with a status page `readme_wip_000_status.md`).
 Here: developer docs in `dev_docs/` (in git, unnumbered), user docs in `user_docs/doc_NN_*` (in git),
-work notes in `local_doc/` (not in git, no status page). Use the current folders. Do not rename anything:
+work notes in `local_doc/` (not in git), status page `local_doc/readme_000_status.md` (start there;
+update it at the end of each task). Use the current folders. Do not rename anything:
 ask the user, who will do it.
 
 When implementing a task, refer to the specific markdown documents in the [dev_docs/](dev_docs/) folder:
