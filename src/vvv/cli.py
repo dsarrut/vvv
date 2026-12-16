@@ -29,6 +29,37 @@ def setup_logging(debug=False):
     vvv_logger.propagate = False
 
 
+REMOTE_DOC_URL = (
+    "https://github.com/dsarrut/vvv/blob/master/user_docs/doc_18_remote_use.md"
+)
+
+
+def x_forwarding_warning(environ=None, platform=None):
+    """Message when vvv seems to run over SSH X forwarding, None otherwise.
+
+    X forwarding gives a DISPLAY with a host part (localhost:10.0) in an SSH
+    session. vvv needs OpenGL 3.0: XQuartz (macOS) offers 1.4 to remote
+    programs and vvv then aborts at start, in compiled code that cannot be
+    caught. Only a warning: it works with other X servers (readme doc_18).
+    """
+    environ = os.environ if environ is None else environ
+    platform = sys.platform if platform is None else platform
+    if platform != "linux":
+        return None
+    if not (environ.get("SSH_CONNECTION") or environ.get("SSH_CLIENT")):
+        return None
+    display = environ.get("DISPLAY", "")
+    host = display.rpartition(":")[0]
+    if not host or host == "unix" or host.startswith("/"):
+        return None  # A local display (":0", Xvfb ":99", "unix:0")
+    return (
+        f"vvv seems to run over SSH X forwarding (DISPLAY={display}). vvv needs "
+        "OpenGL 3.0: from a Mac (XQuartz) it stops with 'Requested OpenGL "
+        "version 3.0, got version 1.4'. Use a virtual display and VNC "
+        f"instead, see {REMOTE_DOC_URL}"
+    )
+
+
 def set_macos_dock_info(name, icon_path=None):
     """Promotes script, sets focus, icon, process name, and fixes Cmd+Q."""
     if sys.platform != "darwin":
@@ -524,6 +555,11 @@ def main(no_history, datasets, linkall, sync, linkall_wl, debug, fast_gl, screen
             )
     except Exception:
         pass
+
+    # A clear message before a possible crash (readme doc_18)
+    msg = x_forwarding_warning()
+    if msg:
+        logger.warning(msg)
 
     # Parse the tasks cleanly: workspaces apart, the images are parsed together
     datasets = [ds for ds in datasets if ds.strip()]
