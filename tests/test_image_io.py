@@ -289,16 +289,83 @@ def test_toggle_vector(tmp_path):
     assert vol.toggle_vector() is True
     assert (vol.is_vector, vol.dimension) == (True, 3)
 
-    # Not for an image displayed as 3D (scalar, DVF)
+    # Not for a 3D scalar image
     p3 = str(tmp_path / "3d.mha")
     sitk.WriteImage(sitk.Image([6, 5, 4], sitk.sitkFloat32), p3)
+    vol = VolumeData(p3)
+    assert vol.can_toggle_vector() is False
+    assert vol.toggle_vector() is False
+    assert vol.is_vector is False
+
+
+def _write_dvf(path, shape=(4, 5, 6)):
+    data = np.random.default_rng(0).random(shape + (3,)).astype(np.float32)
+    sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
+    return data
+
+
+def test_toggle_dvf(tmp_path):
+    """A DVF toggles to a 4D image of 3 frames, which is not a DVF, and back.
+    The data does not change."""
     pdvf = str(tmp_path / "dvf.mha")
-    sitk.WriteImage(sitk.Image([6, 5, 4], sitk.sitkVectorFloat32, 3), pdvf)
-    for path in (p3, pdvf):
-        vol = VolumeData(path)
-        assert vol.can_toggle_vector() is False
-        assert vol.toggle_vector() is False
-        assert vol.is_vector is False
+    data = _write_dvf(pdvf)
+    vol = VolumeData(pdvf)
+    assert (vol.is_dvf, vol.is_vector, vol.dimension) == (True, True, 3)
+    assert vol.toggle_vector() is True
+    assert (vol.is_dvf, vol.is_vector, vol.dimension) == (False, False, 4)
+    assert np.array_equal(vol.data, np.moveaxis(data, -1, 0))
+    assert vol.toggle_vector() is True
+    assert (vol.is_dvf, vol.is_vector, vol.dimension) == (True, True, 3)
+
+
+def test_4d_image_of_3_frames_toggled_to_dvf(tmp_path):
+    """A 4D image of 3 float frames toggled to a vector image is a DVF; of 3
+    integer frames, it is not (it would be an RGB image)."""
+    for pixel, is_dvf in ((sitk.sitkFloat32, True), (sitk.sitkInt16, False)):
+        p4 = str(tmp_path / "4d.mha")
+        sitk.WriteImage(sitk.JoinSeries([sitk.Image([6, 5, 4], pixel)] * 3), p4)
+        vol = VolumeData(p4)
+        assert vol.is_dvf is False
+        assert vol.toggle_vector() is True
+        assert (vol.is_vector, vol.dimension, vol.is_dvf) == (True, 3, is_dvf)
+
+
+def _controller_with(path):
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    return c, c.file.load_image(path)
+
+
+def test_save_dvf_and_toggled_dvf(tmp_path):
+    """A DVF is saved as a vector image of 3 components; toggled, as a 4D
+    image. Toggled back, its DVF settings are computed from the data."""
+    pdvf = str(tmp_path / "dvf.mha")
+    data = _write_dvf(pdvf)
+    c, vs_id = _controller_with(pdvf)
+    vs = c.view_states[vs_id]
+
+    out = str(tmp_path / "out.mha")
+    c.save_image(vs_id, out)
+    saved = sitk.ReadImage(out)
+    assert (saved.GetDimension(), saved.GetNumberOfComponentsPerPixel()) == (3, 3)
+    assert np.array_equal(sitk.GetArrayFromImage(saved), data)
+
+    vs.dvf.display_mode = "Vector Field"
+    assert c.toggle_vector(vs_id) is True
+    assert c.volumes[vs_id].is_dvf is False
+    c.save_image(vs_id, out)
+    saved = sitk.ReadImage(out)
+    assert (saved.GetDimension(), saved.GetNumberOfComponentsPerPixel()) == (4, 1)
+    assert np.array_equal(sitk.GetArrayFromImage(saved), np.moveaxis(data, -1, 0))
+
+    assert c.toggle_vector(vs_id) is True
+    assert c.volumes[vs_id].is_dvf is True
+    assert vs.dvf.display_mode == "4D"  # New DVF settings
+    expected_mag = np.max(np.linalg.norm(data[::2, ::2, ::2], axis=-1))
+    assert np.isclose(vs.dvf.vector_color_max_mag, max(0.1, expected_mag))
 
 
 def _save(tmp_path, in_path, toggle, out_name="out.mha"):
@@ -355,13 +422,16 @@ def test_save_toggled_4d_image_as_vector(tmp_path):
 
 
 def test_load_3_float_components_stays_dvf(tmp_path):
-    """3 float components remain a DVF."""
+    """3 float components remain a DVF, held as a 4D vector image like the
+    other vector images."""
     data = np.zeros((4, 5, 6, 3), dtype=np.float32)
     path = str(tmp_path / "dvf.mha")
     sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
     vol = VolumeData(path)
     assert vol.is_dvf is True
-    assert vol.num_components == 3
+    assert (vol.is_vector, vol.dimension) == (True, 3)
+    assert vol.num_components == 1
+    assert vol.data.shape == (3, 4, 5, 6)
 
 
 def test_load_workspace_relative_path_resolution(tmp_path):

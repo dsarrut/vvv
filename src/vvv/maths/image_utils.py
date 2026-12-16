@@ -86,19 +86,14 @@ def image_to_save(img, dimension=None, is_vector=False):
 
 
 def vector_image_to_4d(img):
-    """Multi-component 3D image which is neither RGB(A) nor a DVF (3 float
-    components) as a 4D scalar image, one component per frame (e.g. spectral
-    images with one component per energy bin)."""
+    """Multi-component 3D image which is not RGB(A) as a 4D scalar image, one
+    component per frame (e.g. a DVF, or a spectral image with one component
+    per energy bin)."""
     import SimpleITK as sitk
 
     n = img.GetNumberOfComponentsPerPixel()
     pixel_type = img.GetPixelIDTypeAsString()
-    if (
-        n <= 1
-        or img.GetDimension() != 3
-        or is_rgb_pixel(n, pixel_type)
-        or n == 3
-    ):
+    if n <= 1 or img.GetDimension() != 3 or is_rgb_pixel(n, pixel_type):
         return img
     return sitk.JoinSeries([sitk.VectorIndexSelectionCast(img, i) for i in range(n)])
 

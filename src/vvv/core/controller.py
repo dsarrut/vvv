@@ -12,6 +12,7 @@ from vvv.utils import ViewMode, write_json_atomic
 from vvv.maths.image import VolumeData
 from vvv.maths.geometry import SpatialEngine
 from vvv.core.roi_manager import ROIManager
+from vvv.core.view_state import DVFState
 from vvv.core.file_manager import FileManager
 from vvv.core.sync_manager import SyncManager
 from vvv.core.contour_manager import ContourManager
@@ -1075,6 +1076,26 @@ class Controller:
         self.settings.load()
 
         self._flag_all_viewers_dirty()
+
+    def toggle_vector(self, vs_id):
+        """Toggle the image between a vector image and an image with one more
+        dimension (VolumeData.toggle_vector). The data does not change, but a
+        vector image of 3 float components is a DVF: when the image becomes or
+        stops being a DVF, its DVF settings and display are updated."""
+        vs = self.view_states.get(vs_id)
+        if vs is None:
+            return False
+        vol = vs.volume
+        was_dvf = vol.is_dvf
+        if not vol.toggle_vector():
+            return False
+        if vol.is_dvf != was_dvf:
+            # Arrow sampling and color scale from the data
+            vs.dvf = DVFState(parent_vs=vs)
+            vs.mark_both_dirty()
+            self.update_all_viewers_of_image(vs_id)
+        self.ui_needs_refresh = True
+        return True
 
     def reload_image(self, vs_id):
         if vs_id not in self.view_states:

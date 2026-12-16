@@ -2063,6 +2063,35 @@ def test_image_list_vector_flag(headless_gui_app, tmp_path):
     assert dpg.get_item_label(tag) == "3D VF"
 
 
+def test_image_list_dvf_toggle(headless_gui_app, tmp_path):
+    """A DVF is labelled "3D VF"; clicking it makes it a 4D image (not a DVF),
+    clicking again a DVF."""
+    import SimpleITK as sitk
+
+    controller, gui, viewer, _ = headless_gui_app
+    data = np.random.default_rng(0).random((4, 5, 6, 3)).astype(np.float32)
+    path = str(tmp_path / "dvf.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
+    dvf_id = controller.file.load_image(path)
+    if not dpg.does_item_exist("image_list_container"):
+        dpg.add_group(tag="image_list_container")
+
+    from vvv.ui.ui_image_list import refresh_image_list_ui, _on_toggle_vector
+
+    refresh_image_list_ui(gui)
+    tag = f"dimension_label_{dvf_id}"
+    assert dpg.get_item_label(tag) == "3D VF"
+
+    _on_toggle_vector(gui, dvf_id)
+    assert controller.volumes[dvf_id].is_dvf is False
+    refresh_image_list_ui(gui)
+    assert dpg.get_item_label(tag) == "4D"
+    _on_toggle_vector(gui, dvf_id)
+    assert controller.volumes[dvf_id].is_dvf is True
+    refresh_image_list_ui(gui)
+    assert dpg.get_item_label(tag) == "3D VF"
+
+
 def test_info_type_and_size_of_vector_image(tmp_path):
     """Active viewer panel: a vector image (is_vector) shows its number of
     components in the Type and no 4th dimension in the Size."""

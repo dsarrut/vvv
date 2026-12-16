@@ -9,8 +9,8 @@ It serves as a specification reference for development and testing.
 |-------|-----------------------------------------------------------------------------|
 | 2D    | Single-slice image (PNG, JPG, TIFF, or any 3D image with Z=1); a 2D file is displayed as 3D with Z=1 and saved back in 2D (`VolumeData.dimension`) |
 | 3D    | Standard volumetric image (Physical XYZ coordinates, NumPy array shape ZYX)|
-| 4D    | Time-series volume (Physical XYZ coordinates, NumPy array shape T, Z, Y, X), loaded via `4D:` prefix or CLI, or from a multi-component image that is neither DVF nor RGB (one component per frame, `VolumeData.is_vector`, saved back as a vector image) |
-| DVF   | Displacement Vector Field — float image with 3 components. 4D time-sequences of DVFs are currently out-of-scope and not supported. |
+| 4D    | Time-series volume (Physical XYZ coordinates, NumPy array shape T, Z, Y, X), loaded via `4D:` prefix or CLI, or from a multi-component image that is not RGB (one component per frame, `VolumeData.is_vector`, saved back as a vector image) |
+| DVF   | Displacement Vector Field — float image with 3 components. Held as any vector image, a 4D image of 3 frames with `VolumeData.is_vector`; `VolumeData.is_dvf` is derived from it (3 float frames). 4D time-sequences of DVFs are currently out-of-scope and not supported. |
 | RGB   | Color image — 3 or 4 integer components (uint8); no Window/Level concept   |
 
 ## Summary Matrix
@@ -89,7 +89,7 @@ Interpolation
 | 2D   | Load and display in a viewer. The single slice is the only navigable plane. |
 | 3D   | Load and display. Spatial navigation is done through keys or mouse (no slice slider appears). |
 | 4D   | Load and display. Navigation across both spatial and temporal dimensions is done through keys or mouse (no sliders appear). |
-| DVF  | Load and display. The 3 displacement components ($x_0$, $x_1$, $x_2$) are exposed via temporal navigation keys/mouse (one component per "frame" via internal array axis swapping). No temporal meaning — navigation changes the "Component" rather than "Time". |
+| DVF  | Load and display. The 3 displacement components ($x_0$, $x_1$, $x_2$) are exposed via temporal navigation keys/mouse (one component per "frame", as for any vector image). No temporal meaning — navigation changes the "Component" rather than "Time". |
 | RGB  | Load and display in full color. No grayscale conversion. |
 
 ---

@@ -127,9 +127,7 @@ def _build_dimension_label(gui, vs_id, vol):
 
 
 def _on_toggle_vector(gui, vs_id):
-    vol = gui.controller.volumes.get(vs_id)
-    if vol is not None and vol.toggle_vector():
-        gui.controller.ui_needs_refresh = True
+    gui.controller.toggle_vector(vs_id)
 
 
 def _time_tip_text(gui, is_vector=False):

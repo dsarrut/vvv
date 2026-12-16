@@ -92,8 +92,6 @@ def info_size_text(vol):
     size_str = f"{vol.shape3d[2]} x {vol.shape3d[1]} x {vol.shape3d[0]}"
     if vol.num_timepoints > 1 and not getattr(vol, "is_vector", False):
         size_str += f" x {vol.num_timepoints}"
-        if getattr(vol, "is_dvf", False):
-            size_str += " (DVF)"
     return size_str
 
 class MainGUI:

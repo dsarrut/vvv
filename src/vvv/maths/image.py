@@ -975,7 +975,6 @@ class VolumeData:
         self.memory_mb = 0.0
 
         self.is_rgb = False
-        self.is_dvf = False
         self.num_timepoints = 1
         self.shape3d = (1, 1, 1)
         self.is_outside = False
@@ -1430,10 +1429,6 @@ class VolumeData:
         self.origin = np.array(self.sitk_image.GetOrigin()[:3])
 
         self.is_rgb = is_rgb_pixel(self.num_components, self.pixel_type)
-        self.is_dvf = self.num_components > 1 and not self.is_rgb
-
-        if self.is_dvf and self.data.ndim == 4:
-            self.data = np.moveaxis(self.data, -1, 0)
 
         shape = self.data.shape
         self.num_timepoints = 1
@@ -1638,6 +1633,16 @@ class VolumeData:
     def physic_coord_to_voxel_coord(self, phys):
         return (self.inverse_matrix @ (phys - self.origin)) / self.spacing
 
+    @property
+    def is_dvf(self):
+        """Displacement vector field: a vector image (is_vector) of 3 float
+        components, held as a 4D image of 3 frames like any vector image."""
+        return (
+            getattr(self, "is_vector", False)
+            and getattr(self, "num_timepoints", 1) == 3
+            and not is_rgb_pixel(3, getattr(self, "pixel_type", ""))
+        )
+
     def can_toggle_vector(self):
         """is_vector can be toggled for an image displayed as a 4D scalar image:
         its frames are then saved as the components of a vector image."""
@@ -1651,7 +1656,7 @@ class VolumeData:
     def toggle_vector(self):
         """Toggle is_vector, the dimension of the saved image following: a
         vector image has one dimension less (its frames are its components).
-        Returns False if it cannot be toggled. The display does not change."""
+        Returns False if it cannot be toggled. The data does not change."""
         if not self.can_toggle_vector():
             return False
         dimension = getattr(self, "dimension", None) or 4

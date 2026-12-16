@@ -84,7 +84,7 @@ def frame_label(vol, idx):
     index, 0-based as the time frames: x\u2080, x\u2081, x\u2082, ...; the time
     frame number otherwise."""
     idx = int(idx)
-    if getattr(vol, "is_dvf", False) or getattr(vol, "is_vector", False):
+    if getattr(vol, "is_vector", False):  # Includes DVFs
         return "x" + str(idx).translate(_SUBSCRIPT_DIGITS)
     return str(idx)
 
