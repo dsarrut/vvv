@@ -24,6 +24,22 @@ def _update_last_visited_dir(paths, is_directory=False):
         _last_visited_dir = os.path.dirname(first_path)
 
 
+def _dialog_env(environ=None):
+    """Environment of the Linux dialog programs (zenity, kdialog).
+
+    Without a D-Bus session (e.g. a virtual display on a remote server), GTK
+    waits about 30 s for the accessibility bus before showing zenity: tell it
+    not to (readme doc_18). None (inherit) when a session bus exists.
+    """
+    environ = os.environ if environ is None else environ
+    if environ.get("DBUS_SESSION_BUS_ADDRESS"):
+        return None
+    env = dict(environ)
+    env.setdefault("NO_AT_BRIDGE", "1")  # GTK 3
+    env.setdefault("GTK_A11Y", "none")  # GTK 4 (zenity 4)
+    return env
+
+
 def _run_dialog_process(cmd, **kwargs):
     """subprocess.run() that keeps the DPG window repainting while the native dialog is open.
 
@@ -32,6 +48,10 @@ def _run_dialog_process(cmd, **kwargs):
     the main thread renders frames (no ticks: the app is modal meanwhile; clicks
     are queued by DPG and handled after the dialog closes).
     """
+    if sys.platform == "linux" and "env" not in kwargs:
+        env = _dialog_env()
+        if env is not None:
+            kwargs["env"] = env
     if threading.current_thread() is not threading.main_thread():
         return subprocess.run(cmd, **kwargs)
 
@@ -236,8 +256,20 @@ def _open_file_dialog_impl(
                     _update_last_visited_dir(final_paths, is_directory)
                     return final_paths
             except FileNotFoundError:
-                logger.warning("Kdialog not found. No file dialog utilities (zenity or kdialog) are available on this system.")
-                return [] if multiple else None
+                logger.debug("Neither zenity nor kdialog found: built-in file dialog.")
+                if extensions:
+                    filters = [f"Supported files{{{','.join('.' + e.lstrip('.') for e in extensions)}}}"]
+                elif is_workspace:
+                    filters = ["Workspaces{.vvw,.json}"]
+                else:
+                    filters = [BUILTIN_IMAGE_FILTER]
+                return builtin_file_dialog(
+                    title,
+                    start_dir,
+                    multiple=multiple,
+                    is_directory=is_directory,
+                    filters=filters,
+                )
 
     elif sys.platform == "win32":  # Windows
         start_dir_esc = start_dir.replace("'", "''")
@@ -404,8 +436,15 @@ def _save_file_dialog_impl(title="Save File", default_name="workspace.vvw", star
                     _update_last_visited_dir(path, is_directory=False)
                 return path if path else None
             except FileNotFoundError:
-                logger.warning("Kdialog not found. No file dialog utilities (zenity or kdialog) are available on this system.")
-                return None
+                logger.debug("Neither zenity nor kdialog found: built-in file dialog.")
+                filters = [f"{filter_name}{{.{ext}}}"] if ext != "*" else []
+                return builtin_file_dialog(
+                    title,
+                    start_dir,
+                    save=True,
+                    default_name=default_name,
+                    filters=filters,
+                )
 
     elif sys.platform == "win32":  # Windows
         start_dir_esc = start_dir.replace("'", "''")
@@ -438,3 +477,125 @@ def _save_file_dialog_impl(title="Save File", default_name="workspace.vvw", star
             return None
 
     return None
+
+
+# --- Built-in dialog --------------------------------------------------------
+
+BUILTIN_IMAGE_FILTER = (
+    "Medical images{.nii,.gz,.mhd,.mha,.nrrd,.dcm,.tif,.tiff,.png,.jpg,.jpeg,.his}"
+)
+_BUILTIN_DIALOG_TAG = "vvv_builtin_file_dialog"
+
+
+def selection_to_paths(app_data, multiple=False, is_directory=False, save=False):
+    """Paths chosen in the built-in dialog, from the app_data of its callback
+    (None when cancelled): a list if multiple, else one path or None."""
+    paths = []
+    if app_data:
+        name = app_data.get("file_path_name") or ""
+        selected = list((app_data.get("selections") or {}).values())
+        if is_directory:
+            name = name or app_data.get("current_path") or ""
+            paths = [os.path.normpath(name)] if name else []
+        elif save:
+            paths = [name]
+        else:
+            paths = selected or [name]
+    # The "all files" filter can be appended to a typed name
+    paths = [p[:-2] if p.endswith(".*") else p for p in paths]
+    # No file name (the default name is ".")
+    if not is_directory:
+        paths = [p for p in paths if os.path.basename(p) not in ("", ".")]
+    if multiple:
+        return paths
+    return paths[0] if paths else None
+
+
+def builtin_file_dialog(
+    title,
+    start_dir,
+    multiple=False,
+    is_directory=False,
+    save=False,
+    default_name="",
+    filters=(),
+):
+    """File dialog drawn by vvv itself (DearPyGui), for Linux systems with
+    neither zenity nor kdialog, e.g. a remote server (readme doc_18).
+
+    Modal: frames are rendered until the dialog is closed, then the paths are
+    returned as open_file_dialog / save_file_dialog do. The other callbacks
+    queued meanwhile are dropped: keys typed in the dialog must not act on the
+    viewers. A save does not ask before overwriting a file.
+    """
+    empty = [] if multiple else None
+    if threading.current_thread() is not threading.main_thread():
+        logger.warning("No file dialog available (install zenity or kdialog).")
+        return empty
+
+    outcome = {}
+
+    def _on_ok(sender, app_data, user_data=None):
+        outcome["app_data"] = app_data
+
+    def _on_cancel(sender, app_data, user_data=None):
+        outcome["app_data"] = None
+
+    if dpg.does_item_exist(_BUILTIN_DIALOG_TAG):
+        dpg.delete_item(_BUILTIN_DIALOG_TAG)
+    try:
+        width = max(400, min(900, dpg.get_viewport_client_width() - 40))
+        height = max(300, min(600, dpg.get_viewport_client_height() - 40))
+    except Exception:
+        width, height = 800, 500
+
+    kwargs = {}
+    if save and default_name:
+        kwargs["default_filename"] = default_name
+    with dpg.file_dialog(
+        label=title,
+        tag=_BUILTIN_DIALOG_TAG,
+        directory_selector=is_directory,
+        modal=True,
+        show=True,
+        callback=_on_ok,
+        cancel_callback=_on_cancel,
+        default_path=start_dir,
+        file_count=100 if multiple else 1,
+        width=width,
+        height=height,
+        **kwargs,
+    ):
+        if not is_directory:
+            # The first filter is the one selected: all files when opening,
+            # the file type when saving (its extension is added to the name)
+            if save:
+                for f in filters:
+                    dpg.add_file_extension(f)
+            dpg.add_file_extension(".*")
+            if not save:
+                for f in filters:
+                    dpg.add_file_extension(f)
+
+    try:
+        while (
+            "app_data" not in outcome
+            and dpg.is_dearpygui_running()
+            and dpg.does_item_exist(_BUILTIN_DIALOG_TAG)
+            and dpg.is_item_shown(_BUILTIN_DIALOG_TAG)
+        ):
+            dpg.render_dearpygui_frame()
+            # With manual_callback_management the callbacks are queued
+            for job in dpg.get_callback_queue() or []:
+                if job and job[0] in (_on_ok, _on_cancel):
+                    job[0](job[1], job[2])
+    finally:
+        if dpg.does_item_exist(_BUILTIN_DIALOG_TAG):
+            dpg.delete_item(_BUILTIN_DIALOG_TAG)
+
+    paths = selection_to_paths(
+        outcome.get("app_data"), multiple=multiple, is_directory=is_directory, save=save
+    )
+    if paths:
+        _update_last_visited_dir(paths, is_directory)
+    return paths if paths else empty
