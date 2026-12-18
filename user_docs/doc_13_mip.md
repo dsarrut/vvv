@@ -17,7 +17,7 @@ Open the **MIP** tab of the nav column. It works on the active viewer.
 * **Angle Step** (1°–45°, default 5°): the step of the <kbd>←</kbd> / <kbd>→</kbd> keys.
 * **Invert Contrast**: shows the hot spots dark on a light background.
 * **Cached projections: N**: the number of projections already computed for the viewer; going back to a cached angle is instant.
-* **Save Rotation Movie**: saves an animated GIF of a full 360° turn of the projection, one frame per **Angle Step** (default name `mip_rotation_<image>.gif`).
+* **Save Rotation Movie**: saves an animated GIF of a full 360° turn of the projection, one frame per **Angle Step** (default name `mip_rotation_<image>.gif`, e.g. `mip_rotation_ct.gif` for `ct.nii.gz`).
 
 If the `numba` package is not installed, a warning tells you that the projection will be slow.
 

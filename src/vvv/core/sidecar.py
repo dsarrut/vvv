@@ -42,6 +42,31 @@ def read_sidecar(image_path):
         return None, path, f"{os.path.basename(path)}: {e}"
 
 
+_LABEL_ID_KEYS = ("label", "id", "value", "val")
+
+
+def _labels_list_as_dict(content, path):
+    """A label side-car written as a list ([{"label": 1, "name": ...}, ...])
+    in the dict form ({"1": {"name": ...}}), which can also hold the unit and
+    other keys. Raises SidecarError for any other content: it is not
+    overwritten (its labels would be lost)."""
+    name = os.path.basename(path)
+    if not isinstance(content, list):
+        raise SidecarError(f"{name}: not a JSON object, not changed")
+    data = {}
+    for item in content:
+        key = next(
+            (k for k in _LABEL_ID_KEYS if isinstance(item, dict) and item.get(k) is not None),
+            None,
+        )
+        if key is None:
+            raise SidecarError(
+                f"{name}: a list entry without a label value, not changed: {item!r}"
+            )
+        data[str(item[key])] = {k: v for k, v in item.items() if k != key}
+    return data
+
+
 def update_sidecar(image_path, changes, drop=None):
     """Merge `changes` into the image's json side-car (a None value removes
     the key; `drop(key)` removes more keys first) and write it atomically.
@@ -51,7 +76,12 @@ def update_sidecar(image_path, changes, drop=None):
     content, path, error = read_sidecar(image_path)
     if error:
         raise SidecarError(error)
-    data = content if isinstance(content, dict) else {}
+    if content is None:
+        data = {}
+    elif isinstance(content, dict):
+        data = content
+    else:
+        data = _labels_list_as_dict(content, path)
     if drop:
         data = {k: v for k, v in data.items() if not drop(k)}
     for key, value in changes.items():

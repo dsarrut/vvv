@@ -157,6 +157,21 @@ def clean_string(val) -> str:
         return "Unknown"
 
 
+def image_file_stem(image_name, fallback="image") -> str:
+    """An image name as the start of a default file name: its extension
+    (.nii.gz, .mha, ...) and the " (n)" count of a 4D series removed, the
+    characters that are unsafe in a file name replaced by "_".
+    E.g. "ct.nii.gz" -> "ct", "phase.mha (10)" -> "phase"."""
+    import re
+
+    name = re.sub(r"\s*\(\d+\)$", "", str(image_name or "")).strip()
+    if name.lower().endswith(".gz"):
+        name = name[:-3]
+    name = os.path.splitext(name)[0]
+    name = re.sub(r"[^\w.\-]+", "_", name).strip("_.")
+    return name or fallback
+
+
 def write_json_atomic(path, data, indent=4):
     """Write JSON so that `path` always holds either the old or the new content.
 
