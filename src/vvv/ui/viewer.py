@@ -8,6 +8,7 @@ from vvv.utils import (
     voxel_to_slice,
     fmt,
     format_pixel_value,
+    frame_label,
     ProfileInteractionMode,
     RoiInteractionMode,
     LandmarkInteractionMode,
@@ -2006,13 +2007,7 @@ class SliceViewer:
                 assert native_v is not None
 
                 if vol.num_timepoints > 1:
-                    t_str = str(vs.camera.time_idx)
-                    if vol.is_dvf:
-                        t_str = (
-                            ["dx", "dy", "dz"][vs.camera.time_idx]
-                            if vs.camera.time_idx < 3
-                            else t_str
-                        )
+                    t_str = frame_label(vol, vs.camera.time_idx)
                     text_lines.append(
                         f"{native_v[0]:.1f} {native_v[1]:.1f} {native_v[2]:.1f} {t_str}"
                     )

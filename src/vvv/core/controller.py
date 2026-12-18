@@ -12,6 +12,7 @@ from vvv.utils import ViewMode, write_json_atomic
 from vvv.maths.image import VolumeData
 from vvv.maths.geometry import SpatialEngine
 from vvv.core.roi_manager import ROIManager
+from vvv.core.view_state import DVFState
 from vvv.core.file_manager import FileManager
 from vvv.core.sync_manager import SyncManager
 from vvv.core.contour_manager import ContourManager
@@ -442,7 +443,13 @@ class Controller:
         vol = self._volume_to_save(vs_id)
         if vol is None:
             return
-        state = self._write_image_files(vol.sitk_image, getattr(vol, "unit", None), filepath)
+        state = self._write_image_files(
+            vol.sitk_image,
+            getattr(vol, "unit", None),
+            filepath,
+            dimension=getattr(vol, "dimension", None),
+            is_vector=getattr(vol, "is_vector", False),
+        )
         self._apply_saved_state(vol, filepath, state)
 
     def save_image_async(self, vs_id, filepath, on_done=None, on_error=None):
@@ -455,11 +462,15 @@ class Controller:
         if vol is None:
             return
         img, unit = vol.sitk_image, getattr(vol, "unit", None)
+        dimension = getattr(vol, "dimension", None)
+        is_vector = getattr(vol, "is_vector", False)
         name = os.path.basename(filepath)
 
         def _save():
             try:
-                state = self._write_image_files(img, unit, filepath)
+                state = self._write_image_files(
+                    img, unit, filepath, dimension=dimension, is_vector=is_vector
+                )
             except Exception as e:
                 msg = f"Save failed ({name}): {e}"
                 def _handle_error():
@@ -498,11 +509,17 @@ class Controller:
         return vol
 
     @staticmethod
-    def _write_image_files(img, unit_val, filepath):
-        """Write the image and its unit sidecar JSON. Touches no app state."""
-        import SimpleITK as sitk
+    def _write_image_files(img, unit_val, filepath, dimension=None, is_vector=False):
+        """Write the image and its unit sidecar JSON. Touches no app state.
 
-        sitk.WriteImage(img, filepath)
+        The image is written as it was read (see image_to_save): with its
+        dimension (a 2D image without its single slice) and, if it was opened
+        from a vector image shown as 4D, as a vector image.
+        """
+        import SimpleITK as sitk
+        from vvv.maths.image_utils import image_to_save
+
+        sitk.WriteImage(image_to_save(img, dimension, is_vector), filepath)
 
         # The unit goes to the side-car json (other keys kept)
         from vvv.core.sidecar import update_sidecar
@@ -1059,6 +1076,26 @@ class Controller:
         self.settings.load()
 
         self._flag_all_viewers_dirty()
+
+    def toggle_vector(self, vs_id):
+        """Toggle the image between a vector image and an image with one more
+        dimension (VolumeData.toggle_vector). The data does not change, but a
+        vector image of 3 float components is a DVF: when the image becomes or
+        stops being a DVF, its DVF settings and display are updated."""
+        vs = self.view_states.get(vs_id)
+        if vs is None:
+            return False
+        vol = vs.volume
+        was_dvf = vol.is_dvf
+        if not vol.toggle_vector():
+            return False
+        if vol.is_dvf != was_dvf:
+            # Arrow sampling and color scale from the data
+            vs.dvf = DVFState(parent_vs=vs)
+            vs.mark_both_dirty()
+            self.update_all_viewers_of_image(vs_id)
+        self.ui_needs_refresh = True
+        return True
 
     def reload_image(self, vs_id):
         if vs_id not in self.view_states:

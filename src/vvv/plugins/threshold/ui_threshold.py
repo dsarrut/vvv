@@ -13,7 +13,7 @@ from vvv.ui.ui_components import (
 
 RIGHT = -FIELD_RIGHT_MARGIN
 GEN_COMBO_W = 95  # BG / FG mode combo
-from vvv.utils import compute_adaptive_step_and_speed
+from vvv.utils import compute_adaptive_step_and_speed, frame_label
 from .control_threshold import ThresholdController
 from vvv.plugins.plugin_api import PluginTagMixin
 
@@ -251,9 +251,8 @@ class ThresholdUI(PluginTagMixin):
         preview_context_tag = self._t("text_ext_preview_context")
         if dpg.does_item_exist(preview_context_tag):
             if vol.num_timepoints > 1 and ext_state.is_enabled:
-                if getattr(vol, "is_dvf", False):
-                    comps = ["dx", "dy", "dz"]
-                    c_name = comps[viewer.view_state.camera.time_idx] if viewer.view_state.camera.time_idx < len(comps) else f"c{viewer.view_state.camera.time_idx}"
+                if getattr(vol, "is_dvf", False) or getattr(vol, "is_vector", False):
+                    c_name = frame_label(vol, viewer.view_state.camera.time_idx)
                     context_text = f"Previewing Component: {c_name}"
                 else:
                     context_text = f"Previewing Frame: {viewer.view_state.camera.time_idx + 1} / {vol.num_timepoints}"

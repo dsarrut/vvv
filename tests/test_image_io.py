@@ -172,14 +172,266 @@ def test_load_vector_image_as_4d(tmp_path, n, dtype):
     assert vol.num_timepoints == n
 
 
+def _write_vector_image(path, n=5):
+    data = np.random.default_rng(0).random((4, 5, 6, n)).astype(np.float32)
+    img = sitk.GetImageFromArray(data, isVector=True)
+    img.SetSpacing((1.5, 2.0, 2.5))
+    img.SetOrigin((-1.0, 2.0, 3.0))
+    sitk.WriteImage(img, path)
+    return data
+
+
+def test_vector_image_is_flagged(tmp_path):
+    """A vector image opened as 4D is flagged is_vector, a real 4D image is not."""
+    vec_path = str(tmp_path / "vector.mha")
+    _write_vector_image(vec_path)
+    vol = VolumeData(vec_path)
+    assert vol.is_vector is True
+    vol.reload()
+    assert vol.is_vector is True
+
+    scalar_4d = sitk.JoinSeries([sitk.Image([6, 5, 4], sitk.sitkFloat32)] * 5)
+    path_4d = str(tmp_path / "4d.mha")
+    sitk.WriteImage(scalar_4d, path_4d)
+    assert VolumeData(path_4d).is_vector is False
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+def test_save_vector_image_as_vector(tmp_path, use_async):
+    """Saving an image opened from a vector image writes a vector image back."""
+    import time
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    in_path = str(tmp_path / "vector.mha")
+    data = _write_vector_image(in_path)
+    vs_id = c.file.load_image(in_path)
+
+    out_path = str(tmp_path / "saved.mha")
+    if use_async:
+        c.save_image_async(vs_id, out_path)
+        deadline = time.time() + 10
+        while not c._main_commits and time.time() < deadline:
+            time.sleep(0.005)
+        c.run_main_thread_commits()
+    else:
+        c.save_image(vs_id, out_path)
+
+    saved = sitk.ReadImage(out_path)
+    assert saved.GetDimension() == 3
+    assert saved.GetNumberOfComponentsPerPixel() == 5
+    assert np.allclose(saved.GetSpacing(), (1.5, 2.0, 2.5))
+    assert np.allclose(saved.GetOrigin(), (-1.0, 2.0, 3.0))
+    assert np.array_equal(sitk.GetArrayFromImage(saved), data)
+
+
+def test_dimension_is_recorded(tmp_path):
+    """VolumeData.dimension is the dimension of the image as read."""
+    p2 = str(tmp_path / "2d.mha")
+    sitk.WriteImage(sitk.Image([6, 5], sitk.sitkFloat32), p2)
+    p3 = str(tmp_path / "3d.mha")
+    sitk.WriteImage(sitk.Image([6, 5, 1], sitk.sitkFloat32), p3)
+    p4 = str(tmp_path / "4d.mha")
+    sitk.WriteImage(sitk.JoinSeries([sitk.Image([6, 5, 4], sitk.sitkFloat32)] * 2), p4)
+    pv = str(tmp_path / "vector.mha")
+    _write_vector_image(pv)
+    for path, dimension in ((p2, 2), (p3, 3), (p4, 4), (pv, 3)):
+        vol = VolumeData(path)
+        assert vol.dimension == dimension
+        vol.reload()
+        assert vol.dimension == dimension
+    # A 2D image and a 3D image with one slice are displayed the same way
+    assert VolumeData(p2).shape3d == VolumeData(p3).shape3d == (1, 5, 6)
+
+
+@pytest.mark.parametrize(
+    "size, components, ext",
+    [
+        ([6, 5], 1, "mha"),
+        ([6, 5, 1], 1, "mha"),
+        ([6, 5, 4], 1, "nii"),
+        ([6, 5], 5, "mha"),
+        ([6, 5], 1, "tif"),
+    ],
+)
+def test_save_keeps_dimension(tmp_path, size, components, ext):
+    """Images are saved with the dimension and components they were read with."""
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    shape = tuple(reversed(size)) + ((components,) if components > 1 else ())
+    data = np.random.default_rng(0).random(shape).astype(np.float32)
+    img = sitk.GetImageFromArray(data, isVector=components > 1)
+    in_path = str(tmp_path / f"in.{ext}")
+    sitk.WriteImage(img, in_path)
+    vs_id = c.file.load_image(in_path)
+
+    out_path = str(tmp_path / f"out.{ext}")
+    c.save_image(vs_id, out_path)
+    saved = sitk.ReadImage(out_path)
+    assert list(saved.GetSize()) == size
+    assert saved.GetNumberOfComponentsPerPixel() == components
+    assert np.array_equal(sitk.GetArrayFromImage(saved), data)
+
+
+def test_toggle_vector(tmp_path):
+    """Toggling is_vector changes the dimension of the saved image by one."""
+    pv = str(tmp_path / "vector.mha")
+    _write_vector_image(pv)
+    vol = VolumeData(pv)
+    assert (vol.is_vector, vol.dimension) == (True, 3)
+    assert vol.toggle_vector() is True
+    assert (vol.is_vector, vol.dimension) == (False, 4)
+    assert vol.toggle_vector() is True
+    assert (vol.is_vector, vol.dimension) == (True, 3)
+
+    # Not for a 3D scalar image
+    p3 = str(tmp_path / "3d.mha")
+    sitk.WriteImage(sitk.Image([6, 5, 4], sitk.sitkFloat32), p3)
+    vol = VolumeData(p3)
+    assert vol.can_toggle_vector() is False
+    assert vol.toggle_vector() is False
+    assert vol.is_vector is False
+
+
+def _write_dvf(path, shape=(4, 5, 6)):
+    data = np.random.default_rng(0).random(shape + (3,)).astype(np.float32)
+    sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
+    return data
+
+
+def test_toggle_dvf(tmp_path):
+    """A DVF toggles to a 4D image of 3 frames, which is not a DVF, and back.
+    The data does not change."""
+    pdvf = str(tmp_path / "dvf.mha")
+    data = _write_dvf(pdvf)
+    vol = VolumeData(pdvf)
+    assert (vol.is_dvf, vol.is_vector, vol.dimension) == (True, True, 3)
+    assert vol.toggle_vector() is True
+    assert (vol.is_dvf, vol.is_vector, vol.dimension) == (False, False, 4)
+    assert np.array_equal(vol.data, np.moveaxis(data, -1, 0))
+    assert vol.toggle_vector() is True
+    assert (vol.is_dvf, vol.is_vector, vol.dimension) == (True, True, 3)
+
+
+def test_4d_image_of_3_frames_toggled_to_dvf(tmp_path):
+    """A 4D image of 3 float frames toggled to a vector image is a DVF; of 3
+    integer frames, it is not (it would be an RGB image)."""
+    for pixel, is_dvf in ((sitk.sitkFloat32, True), (sitk.sitkInt16, False)):
+        p4 = str(tmp_path / "4d.mha")
+        sitk.WriteImage(sitk.JoinSeries([sitk.Image([6, 5, 4], pixel)] * 3), p4)
+        vol = VolumeData(p4)
+        assert vol.is_dvf is False
+        assert vol.toggle_vector() is True
+        assert (vol.is_vector, vol.dimension, vol.is_dvf) == (True, 3, is_dvf)
+
+
+def _controller_with(path):
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    return c, c.file.load_image(path)
+
+
+def test_save_dvf_and_toggled_dvf(tmp_path):
+    """A DVF is saved as a vector image of 3 components; toggled, as a 4D
+    image. Toggled back, its DVF settings are computed from the data."""
+    pdvf = str(tmp_path / "dvf.mha")
+    data = _write_dvf(pdvf)
+    c, vs_id = _controller_with(pdvf)
+    vs = c.view_states[vs_id]
+
+    out = str(tmp_path / "out.mha")
+    c.save_image(vs_id, out)
+    saved = sitk.ReadImage(out)
+    assert (saved.GetDimension(), saved.GetNumberOfComponentsPerPixel()) == (3, 3)
+    assert np.array_equal(sitk.GetArrayFromImage(saved), data)
+
+    vs.dvf.display_mode = "Vector Field"
+    assert c.toggle_vector(vs_id) is True
+    assert c.volumes[vs_id].is_dvf is False
+    c.save_image(vs_id, out)
+    saved = sitk.ReadImage(out)
+    assert (saved.GetDimension(), saved.GetNumberOfComponentsPerPixel()) == (4, 1)
+    assert np.array_equal(sitk.GetArrayFromImage(saved), np.moveaxis(data, -1, 0))
+
+    assert c.toggle_vector(vs_id) is True
+    assert c.volumes[vs_id].is_dvf is True
+    assert vs.dvf.display_mode == "4D"  # New DVF settings
+    expected_mag = np.max(np.linalg.norm(data[::2, ::2, ::2], axis=-1))
+    assert np.isclose(vs.dvf.vector_color_max_mag, max(0.1, expected_mag))
+
+
+def _save(tmp_path, in_path, toggle, out_name="out.mha"):
+    from vvv.core.controller import Controller
+
+    c = Controller()
+    c.use_history = False
+    c.save_settings = lambda: None
+    vs_id = c.file.load_image(in_path)
+    if toggle:
+        assert c.volumes[vs_id].toggle_vector()
+    out_path = str(tmp_path / out_name)
+    c.save_image(vs_id, out_path)
+    return sitk.ReadImage(out_path)
+
+
+def test_save_toggled_vector_image_as_4d(tmp_path):
+    """A vector image with is_vector toggled off is saved as a 4D image."""
+    pv = str(tmp_path / "vector.mha")
+    data = _write_vector_image(pv)  # (z, y, x, c)
+    saved = _save(tmp_path, pv, toggle=True)
+    assert saved.GetDimension() == 4
+    assert saved.GetNumberOfComponentsPerPixel() == 1
+    assert saved.GetSize() == (6, 5, 4, 5)
+    assert np.array_equal(sitk.GetArrayFromImage(saved), np.moveaxis(data, -1, 0))
+
+
+def test_save_toggled_2d_vector_image_as_3d(tmp_path):
+    """A 2D vector image with is_vector toggled off is saved as a 3D image,
+    one slice per component."""
+    data = np.random.default_rng(0).random((5, 6, 4)).astype(np.float32)
+    pv = str(tmp_path / "vector2d.mha")
+    sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), pv)
+    saved = _save(tmp_path, pv, toggle=True)
+    assert saved.GetDimension() == 3
+    assert saved.GetNumberOfComponentsPerPixel() == 1
+    assert saved.GetSize() == (6, 5, 4)
+    assert np.array_equal(sitk.GetArrayFromImage(saved), np.moveaxis(data, -1, 0))
+
+
+def test_save_toggled_4d_image_as_vector(tmp_path):
+    """A 4D image with is_vector toggled on is saved as a 3D vector image."""
+    frames = [
+        sitk.GetImageFromArray(np.full((4, 5, 6), t, dtype=np.float32))
+        for t in range(3)
+    ]
+    p4 = str(tmp_path / "4d.mha")
+    sitk.WriteImage(sitk.JoinSeries(frames), p4)
+    saved = _save(tmp_path, p4, toggle=True)
+    assert saved.GetDimension() == 3
+    assert saved.GetNumberOfComponentsPerPixel() == 3
+    assert saved.GetSize() == (6, 5, 4)
+    assert list(saved[0, 0, 0]) == [0.0, 1.0, 2.0]
+
+
 def test_load_3_float_components_stays_dvf(tmp_path):
-    """3 float components remain a DVF."""
+    """3 float components remain a DVF, held as a 4D vector image like the
+    other vector images."""
     data = np.zeros((4, 5, 6, 3), dtype=np.float32)
     path = str(tmp_path / "dvf.mha")
     sitk.WriteImage(sitk.GetImageFromArray(data, isVector=True), path)
     vol = VolumeData(path)
     assert vol.is_dvf is True
-    assert vol.num_components == 3
+    assert (vol.is_vector, vol.dimension) == (True, 3)
+    assert vol.num_components == 1
+    assert vol.data.shape == (3, 4, 5, 6)
 
 
 def test_load_workspace_relative_path_resolution(tmp_path):

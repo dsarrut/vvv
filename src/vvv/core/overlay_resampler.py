@@ -213,8 +213,6 @@ def resample_overlay(
     elif target_dim == 3:
         resampled_img = resampler.Execute(overlay_vol.sitk_image)  # GIL released
         overlay_data = sitk.GetArrayViewFromImage(resampled_img)
-        if getattr(overlay_vol, "is_dvf", False) and overlay_data.ndim == 4:
-            overlay_data = np.moveaxis(overlay_data, -1, 0)
         sitk_cache = resampled_img
 
     elif target_dim == 4:
@@ -289,8 +287,6 @@ def resample_base(vol: "VolumeData", rotation_transform) -> tuple:
     if target_dim == 3:
         resampled_img = resampler.Execute(vol.sitk_image)  # GIL released
         base_data = sitk.GetArrayViewFromImage(resampled_img)
-        if getattr(vol, "is_dvf", False) and base_data.ndim == 4:
-            base_data = np.moveaxis(base_data, -1, 0)
         return resampled_img, base_data
 
     elif target_dim == 4:

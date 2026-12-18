@@ -109,4 +109,4 @@ state.preview_color_min = [int(c * scale) for c in app_data[:4]]
 
 - **RGB images**: thresholding is disabled entirely. The UI disables all controls and shows "RGB Base / Not Supported" in the range labels.
 - **4D volumes**: generation processes each timepoint independently (loop over `vol.data[t]`). The preview samples from the current `vs.camera.time_idx` frame; a temporal context label is shown when enabled.
-- **DVF volumes**: detected via `getattr(vol, "is_dvf", False)`. The generation path uses `np.moveaxis` to rebuild the ITK vector image.
+- **DVF volumes**: detected via `getattr(vol, "is_dvf", False)`. Held as 4D images like any vector image, they are generated as 4D images; the generated image keeps `is_vector` and `dimension`, so it is a DVF and is saved as a vector image.

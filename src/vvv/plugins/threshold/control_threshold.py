@@ -423,7 +423,9 @@ class ThresholdController(PluginTagMixin):
         # is fully isolated from live view_state or volume mutations.
         vol_data = np.copy(vol.data)
         vol_name = str(vol.name)
-        is_dvf = bool(getattr(vol, "is_dvf", False))
+        # Vector image (DVF included) held as 4D: the result is one as well
+        is_vector = bool(getattr(vol, "is_vector", False))
+        dimension = getattr(vol, "dimension", None)
         matrix_display_str = vol.matrix_display_str
         matrix_tooltip_str = vol.matrix_tooltip_str
         unit = getattr(vol, "unit", None)
@@ -498,10 +500,7 @@ class ThresholdController(PluginTagMixin):
                     return
 
                 # 2. Build the ITK Image
-                if is_dvf:
-                    data_to_build = np.moveaxis(new_data, 0, -1)
-                    new_img = sitk.GetImageFromArray(data_to_build, isVector=True)
-                elif vol_data.ndim == 4:
+                if vol_data.ndim == 4:
                     vols = [sitk.GetImageFromArray(new_data[t]) for t in range(new_data.shape[0])]
                     new_img = sitk.JoinSeries(vols)
                 else:
@@ -531,6 +530,8 @@ class ThresholdController(PluginTagMixin):
                         new_vol.data = new_data
                         new_vol.matrix_display_str = matrix_display_str
                         new_vol.matrix_tooltip_str = matrix_tooltip_str
+                        new_vol.is_vector = is_vector
+                        new_vol.dimension = dimension
                         new_vol.read_image_metadata()
                         if unit:
                             new_vol.unit = unit

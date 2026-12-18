@@ -18,7 +18,7 @@ VVV relies on SimpleITK and native loaders to read standard medical imaging and 
 | **DICOM** | Directory or `.dcm` | CT, MR, PET, RT-Dose, RT-Struct series |
 | **4D Sequences** | `.nii.gz`, `.mha` | Dynamic/cardiac series, 4D respiratory phases |
 | **Displacement Fields (DVF)** | `.nii.gz`, `.mhd` | 3D deformation vector fields (3-component displacement) |
-| **Vector Images** | `.mha`, `.mhd`, `.nii.gz` | Other multi-component images (e.g. spectral images), opened as 4D images with one component per frame |
+| **Vector Images** | `.mha`, `.mhd`, `.nii.gz` | Other multi-component images (e.g. spectral images), opened as 4D images with one component per frame, and saved back as vector images |
 | **Scientific Images** | `.tif`, `.png`, `.jpg` | 2D/3D microscopy or biomedical images |
 
 ---
@@ -57,13 +57,13 @@ Checking a box displays the volume in that viewport. Multiple viewports can disp
 Each image entry features a row of quick actions:
 * **Show in all viewers**: shows the image in all 4 viewers.
 * **Save**: saves the image back to its file (and its unit to its `.json` [side-car file](doc_17_side_car_files.md)).
-* **Save As**: saves the image to a new file path and format.
+* **Save As**: saves the image to a new file path and format. An image is saved as it was read: with its dimension (a 2D image is saved in 2D, although it is shown as a 3D image with one slice) and, for a vector image, its components.
 * **Reload**: reads the image again from disk. When the file changed on disk (or the voxels were changed in vvv), the name is shown in orange.
 * **Close**: unloads the image from memory.
 * **Side-car** (paperclip, only when the image uses [side-car files](doc_17_side_car_files.md)): grey for a unit or labels (`.json`), blue while a side-car transform (`.tfm`) is applied. Hover it to see the files; click it to turn the transform off or on, view or edit the `.json` (in a small JSON window), edit the transform in the Transform panel, or read a file again.
 
-### 4. 4D Time Slider
-For a 4D image, a time slider (`4D` ... `/ N`) follows the action buttons on the same row; <kbd>←</kbd> / <kbd>→</kbd> also change the frame.
+### 4. Dimension and Frame Slider
+The dimension of the image as read (`2D`, `3D` or `4D`) follows the action buttons on the same row, then `VF` for a vector image, a DVF included (its components are shown as frames and it is saved as a vector image). For an image shown with frames (a 4D image or a vector image), click the dimension to choose how the frames are saved: as the components of a vector image (`VF`, one dimension less, e.g. `3D VF`) or as a dimension (e.g. `4D`). A vector image of 3 float components is a DVF: a DVF clicked becomes a 4D image of 3 frames, without the DVF display modes, and a 4D image of 3 float frames clicked becomes a DVF. Otherwise, the display does not change. For an image with several frames (the time frames of a 4D image, or the components of a vector image), a frame slider (`/ N`) follows; <kbd>←</kbd> / <kbd>→</kbd> also change the frame.
 
 ---
 
@@ -75,9 +75,9 @@ When clicking on any viewport, it becomes the **Active Viewer** (highlighted bor
 
 ### Physical Metadata & Base/Fusion Toggle
 * **⇄ (Toggle Base / Fusion Info)**: the icon button `⇄` left of the image name (enabled when the active viewer has a Fusion overlay) toggles the panel between the **Base image** metadata and the **Fusion overlay image** metadata (the viewer display does not change). The image number `(n)` follows it.
-* **Type**: Voxel data type (e.g. `int16`, `float32`).
+* **Type**: Voxel data type (e.g. `16-bit signed integer`, `32-bit float`), preceded for a vector image (`VF`) by its number of components (e.g. `3x32-bit float`).
 * **Unit**: Physical intensity unit. Click the dropdown arrow <kbd>▾</kbd> to assign presets (`HU`, `SUV`, `SUL`, `Bq/mL`, `kBq/mL`, `Gy`, `counts`, `a.u.`) or type a custom unit (`?` = unknown). Its source follows in brackets, e.g. `(ct.json)`: the unit is kept in a [side-car file](doc_17_side_car_files.md) next to the image. After a change, a save icon writes the unit alone to that file.
-* **Size**: Voxel grid dimensions $(N_x \times N_y \times N_z)$.
+* **Size**: Voxel grid dimensions $(N_x \times N_y \times N_z)$, followed by the number of frames for a 4D image (not for a vector image: its components are in the **Type**).
 * **Spacing**: Physical voxel spacing $(\Delta x, \Delta y, \Delta z)$ in mm.
 * **Origin**: Real-world physical origin $(X_0, Y_0, Z_0)$ in mm.
 * **Matrix**: Orientation and direction cosine matrix. Hover over the field to inspect the full $3\times 3$ transformation matrix.
@@ -98,7 +98,7 @@ Below the metadata fields, quick checkboxes toggle viewport annotations:
 ### Crosshair Readout
 The **Crosshair** panel provides real-time point measurements (click its title to fold it; it folds by itself in a window less than 800 px high):
 * **Value**: Voxel intensity directly under the crosshair.
-* **Voxel**: Discrete grid index $(i, j, k)$.
+* **Voxel**: Discrete grid index $(i, j, k)$, followed by the frame of an image with frames: the time frame of a 4D image, the component of a vector field (DVF or vector image, `VF`): `x₀`, `x₁`, `x₂`, ... (numbered from 0, as the time frames)
 * **Coord**: Physical position $(X, Y, Z)$ in mm.
 * **ppm**: Pixels-per-millimeter (current zoom level).
 * **FOV**: Current visible field of view in mm $(W \times H)$.

@@ -13,6 +13,7 @@ from vvv.utils import get_history_path_key
 from vvv.maths.image_utils import (
     extract_orientation_strings,
     is_rgb_pixel,
+    pad_2d_to_3d,
     straighten_image,
     vector_image_to_4d,
 )
@@ -918,6 +919,9 @@ class VolumeData:
             raw_sitk_image = preloaded_sitk
         else:
             raw_sitk_image = self.read_image_from_disk(self.file_paths)
+        # Dimension of the image as read, restored when saving
+        self.dimension = raw_sitk_image.GetDimension()
+        raw_sitk_image = pad_2d_to_3d(raw_sitk_image)
 
         # Crop before straightening
         if is_roi:
@@ -931,13 +935,14 @@ class VolumeData:
 
         import SimpleITK as sitk
 
-        self.sitk_image = vector_image_to_4d(
-            straighten_image(
-                raw_sitk_image,
-                os.path.basename(self.file_paths[0]),
-                is_label_map=is_roi,
-            )
+        straight_sitk = straighten_image(
+            raw_sitk_image,
+            os.path.basename(self.file_paths[0]),
+            is_label_map=is_roi,
         )
+        self.sitk_image = vector_image_to_4d(straight_sitk)
+        # Vector image shown as 4D: saved back as a vector image
+        self.is_vector = self.sitk_image is not straight_sitk
         self.data = sitk.GetArrayViewFromImage(self.sitk_image)
         is_rgb = self.sitk_image.GetNumberOfComponentsPerPixel() > 1
         if is_rgb:
@@ -970,7 +975,6 @@ class VolumeData:
         self.memory_mb = 0.0
 
         self.is_rgb = False
-        self.is_dvf = False
         self.num_timepoints = 1
         self.shape3d = (1, 1, 1)
         self.is_outside = False
@@ -1008,6 +1012,7 @@ class VolumeData:
         """
         Master router for loading images. Handles standard ITK formats,
         synchrotron/detector formats via fabio, and a custom XDR fallback.
+        2D images are returned as 2D (see pad_2d_to_3d).
         """
         import SimpleITK as sitk
 
@@ -1046,18 +1051,13 @@ class VolumeData:
             try:
                 # 99% of images (NIfTI, DICOM, MHD) load perfectly here
                 img = sitk.ReadImage(paths[0])
-                if img.GetDimension() == 2:
-                    img = sitk.JoinSeries([img])
                 img = self._apply_dicom_dose_scaling(img)
                 return img
             except RuntimeError as sitk_error:
                 # ITK threw an error (likely "Could not create IO object")
                 # Attempt to salvage the file using our pure Python AVS/XDR parser.
                 try:
-                    img = self._read_custom_avs_xdr(paths[0])
-                    if img.GetDimension() == 2:
-                        img = sitk.JoinSeries([img])
-                    return img
+                    return self._read_custom_avs_xdr(paths[0])
                 except Exception as xdr_error:
                     # If XDR also fails, it's truly a bad file. Surface the original ITK error.
                     raise RuntimeError(
@@ -1078,8 +1078,6 @@ class VolumeData:
                 reader.SetFileNames(paths)
                 reader.ForceOrthogonalDirectionOff()
                 img = reader.Execute()
-                if img.GetDimension() == 2:
-                    img = sitk.JoinSeries([img])
                 img = self._apply_dicom_dose_scaling(img)
                 return img
             except RuntimeError as sitk_error:
@@ -1431,10 +1429,6 @@ class VolumeData:
         self.origin = np.array(self.sitk_image.GetOrigin()[:3])
 
         self.is_rgb = is_rgb_pixel(self.num_components, self.pixel_type)
-        self.is_dvf = self.num_components > 1 and not self.is_rgb
-
-        if self.is_dvf and self.data.ndim == 4:
-            self.data = np.moveaxis(self.data, -1, 0)
 
         shape = self.data.shape
         self.num_timepoints = 1
@@ -1639,6 +1633,41 @@ class VolumeData:
     def physic_coord_to_voxel_coord(self, phys):
         return (self.inverse_matrix @ (phys - self.origin)) / self.spacing
 
+    @property
+    def is_dvf(self):
+        """Displacement vector field: a vector image (is_vector) of 3 float
+        components, held as a 4D image of 3 frames like any vector image."""
+        return (
+            getattr(self, "is_vector", False)
+            and getattr(self, "num_timepoints", 1) == 3
+            and not is_rgb_pixel(3, getattr(self, "pixel_type", ""))
+        )
+
+    def can_toggle_vector(self):
+        """is_vector can be toggled for an image displayed as a 4D scalar image:
+        its frames are then saved as the components of a vector image."""
+        img = getattr(self, "sitk_image", None)
+        return (
+            img is not None
+            and img.GetDimension() == 4
+            and img.GetNumberOfComponentsPerPixel() == 1
+        )
+
+    def toggle_vector(self):
+        """Toggle is_vector, the dimension of the saved image following: a
+        vector image has one dimension less (its frames are its components).
+        Returns False if it cannot be toggled. The data does not change."""
+        if not self.can_toggle_vector():
+            return False
+        dimension = getattr(self, "dimension", None) or 4
+        if getattr(self, "is_vector", False):
+            self.is_vector = False
+            self.dimension = dimension + 1
+        else:
+            self.is_vector = True
+            self.dimension = dimension - 1
+        return True
+
     def reload(self):
         import SimpleITK as sitk
 
@@ -1650,13 +1679,14 @@ class VolumeData:
         load_kwargs = getattr(self, "_load_kwargs", {})
         try:
             new_sitk = self.read_image_from_disk(self.file_paths)
-            new_sitk = vector_image_to_4d(
-                straighten_image(
-                    new_sitk,
-                    os.path.basename(self.file_paths[0]),
-                    is_label_map=load_kwargs.get("is_roi", False),
-                )
+            dimension = new_sitk.GetDimension()
+            new_sitk = pad_2d_to_3d(new_sitk)
+            straight_sitk = straighten_image(
+                new_sitk,
+                os.path.basename(self.file_paths[0]),
+                is_label_map=load_kwargs.get("is_roi", False),
             )
+            new_sitk = vector_image_to_4d(straight_sitk)
         except Exception as e:
             logger.warning(f"Failed to reload {self.name}. Error: {e}")
             raise e
@@ -1676,6 +1706,8 @@ class VolumeData:
             old_sitk = self.sitk_image
 
             self.sitk_image = new_sitk
+            self.is_vector = new_sitk is not straight_sitk
+            self.dimension = dimension
             self.data = new_data
             is_rgb = self.sitk_image.GetNumberOfComponentsPerPixel() > 1
             if is_rgb:

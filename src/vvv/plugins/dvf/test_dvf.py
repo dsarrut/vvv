@@ -48,7 +48,10 @@ def test_dvf_detection(dvf_app):
 
     assert vol.is_dvf is True
     assert getattr(vol, "is_rgb", False) is False
-    assert vol.num_components == 3
+    # Held as a 4D image, one frame per component, like any vector image
+    assert vol.is_vector is True
+    assert vol.num_components == 1
+    assert vol.num_timepoints == 3
 
 
 def test_dvf_data_layout(dvf_app):

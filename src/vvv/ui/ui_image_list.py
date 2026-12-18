@@ -93,11 +93,50 @@ def sync_image_list_ui(gui):
                     dpg.set_value(input_tag, name)
 
 
-def _time_tip_text(gui):
-    """The 4D time slider tooltip, with the keys of the current key map."""
+def _dimension_text(vol):
+    """Dimension of the image as read ("2D", "3D", "4D"); a vector image shown
+    as 4D is labelled with the dimension of its file."""
+    dimension = getattr(vol, "dimension", None)
+    if dimension is None:  # Image made in memory
+        dimension = 4 if vol.num_timepoints > 1 else 3
+    return f"{dimension}D"
+
+
+def _build_dimension_label(gui, vs_id, vol):
+    """Dimension, then "VF" for a vector image (VolumeData.is_vector). When it
+    can be toggled, a click toggles is_vector, the dimension following."""
+    is_vector = bool(getattr(vol, "is_vector", False))
+    label = _dimension_text(vol) + (" VF" if is_vector else "")
+    tag = f"dimension_label_{vs_id}"
+    if not vol.can_toggle_vector():
+        dpg.add_text(label, tag=tag)
+        return
+    btn = dpg.add_button(
+        label=label,
+        tag=tag,
+        callback=lambda s, a, u: _on_toggle_vector(gui, u),
+        user_data=vs_id,
+    )
+    if dpg.does_item_exist("icon_button_theme"):
+        dpg.bind_item_theme(btn, "icon_button_theme")
+    if is_vector:
+        tip = "Vector image: its components are the frames, it is saved as a vector image.\nClick to save the frames as a dimension instead."
+    else:
+        tip = "Click to save the frames as the components of a vector image (VF)."
+    build_tooltip(btn, tip, gui, always_on=True)
+
+
+def _on_toggle_vector(gui, vs_id):
+    gui.controller.toggle_vector(vs_id)
+
+
+def _time_tip_text(gui, is_vector=False):
+    """The frame slider tooltip, with the keys of the current key map: the
+    frames are the components of a vector image (is_vector) or time frames."""
     back, fwd = shortcut_key(gui, "time_backward"), shortcut_key(gui, "time_forward")
     keys = f" (keys {back} / {fwd})" if back and fwd else ""
-    return f"Time frame of this 4D image{keys}"
+    what = "Vector component" if is_vector else "Time frame"
+    return f"{what} of this image{keys}"
 
 
 def _on_time_slider_changed(gui, vs_id, time_idx):
@@ -323,10 +362,9 @@ def refresh_image_list_ui(gui):
                     # Side-car files (unit, labels, transform): shown when used
                     build_image_badge(gui, vs_id)
 
-                    if vs.volume.num_timepoints > 1:
-                        dpg.add_spacer(width=5)
-                        dpg.add_text("4D")
+                    _build_dimension_label(gui, vs_id, vs.volume)
 
+                    if vs.volume.num_timepoints > 1:
                         is_dvf = getattr(vs.volume, "is_dvf", False)
                         is_enabled = not is_dvf or vs.dvf.display_mode == "4D"
 
@@ -343,8 +381,17 @@ def refresh_image_list_ui(gui):
                         )
                         dpg.add_text(f"/ {vs.volume.num_timepoints}")
                         time_tip = dpg.generate_uuid()
-                        build_tooltip(time_slider, _time_tip_text(gui), gui, text_tag=time_tip)
-                        register_shortcut_hint(gui, time_tip, lambda: _time_tip_text(gui), None, kind="fn")
+                        is_vector = bool(getattr(vs.volume, "is_vector", False))
+                        build_tooltip(
+                            time_slider, _time_tip_text(gui, is_vector), gui, text_tag=time_tip
+                        )
+                        register_shortcut_hint(
+                            gui,
+                            time_tip,
+                            lambda v=is_vector: _time_tip_text(gui, v),
+                            None,
+                            kind="fn",
+                        )
 
                     build_help_button(
                         "The 4 checkboxes assign this image to the 4 viewers (V1: Top Left, V2: Top Right, V3: Bottom Left, V4: Bottom Right).",

@@ -55,22 +55,61 @@ def is_rgb_pixel(num_components, pixel_type):
     )
 
 
+def pad_2d_to_3d(img):
+    """2D image as a 3D image with one slice (vvv displays 3D images)."""
+    import SimpleITK as sitk
+
+    if img.GetDimension() == 2:
+        return sitk.JoinSeries([img])
+    return img
+
+
+def image_to_save(img, dimension=None, is_vector=False):
+    """Image as displayed back to the image to save: components of a vector
+    image shown as 4D composed back, then, if the image has one dimension more
+    than `dimension`, its single slice (3rd axis) removed, e.g. a 2D image
+    displayed as 3D, or a 2D vector image saved as a 3D image (its components
+    as slices) after is_vector was toggled off."""
+    import SimpleITK as sitk
+
+    if is_vector:
+        img = image_4d_to_vector(img)
+    if (
+        dimension is not None
+        and img.GetDimension() == dimension + 1
+        and img.GetSize()[2] == 1
+    ):
+        size = list(img.GetSize())
+        size[2] = 0  # Extract collapses the 3rd axis
+        img = sitk.Extract(img, size, [0] * img.GetDimension())
+    return img
+
+
 def vector_image_to_4d(img):
-    """Multi-component 3D image which is neither RGB(A) nor a DVF (3 float
-    components) as a 4D scalar image, one component per frame (e.g. spectral
-    images with one component per energy bin)."""
+    """Multi-component 3D image which is not RGB(A) as a 4D scalar image, one
+    component per frame (e.g. a DVF, or a spectral image with one component
+    per energy bin)."""
     import SimpleITK as sitk
 
     n = img.GetNumberOfComponentsPerPixel()
     pixel_type = img.GetPixelIDTypeAsString()
-    if (
-        n <= 1
-        or img.GetDimension() != 3
-        or is_rgb_pixel(n, pixel_type)
-        or n == 3
-    ):
+    if n <= 1 or img.GetDimension() != 3 or is_rgb_pixel(n, pixel_type):
         return img
     return sitk.JoinSeries([sitk.VectorIndexSelectionCast(img, i) for i in range(n)])
+
+
+def image_4d_to_vector(img):
+    """Inverse of vector_image_to_4d: 4D scalar image as a 3D vector image,
+    one component per frame."""
+    import SimpleITK as sitk
+
+    if img.GetDimension() != 4 or img.GetNumberOfComponentsPerPixel() != 1:
+        return img
+    size = list(img.GetSize())
+    n = size[3]
+    size[3] = 0  # Extract collapses the 4th dimension
+    frames = [sitk.Extract(img, size, [0, 0, 0, t]) for t in range(n)]
+    return sitk.Compose(frames)
 
 
 def _is_signed_permutation(m, atol=1e-4):

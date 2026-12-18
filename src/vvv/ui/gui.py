@@ -8,7 +8,7 @@ import threading
 import traceback
 import collections
 import numpy as np
-from vvv.utils import fmt, ViewMode, format_pixel_value
+from vvv.utils import fmt, ViewMode, format_pixel_value, frame_label
 import dearpygui.dearpygui as dpg
 from vvv.ui.ui_fusion import FusionUI
 from vvv.ui.ui_contours import ContoursUI
@@ -76,6 +76,23 @@ _POSITIONAL_KINDS = (
     inspect.Parameter.POSITIONAL_OR_KEYWORD,
 )
 
+
+
+def info_voxel_type_text(vol):
+    """Type of the Active viewer panel: for a vector image shown as 4D
+    (is_vector), its number of components, e.g. "3x32-bit float"."""
+    if getattr(vol, "is_vector", False):
+        return f"{vol.num_timepoints}x{vol.pixel_type}"
+    return f"{vol.pixel_type}"
+
+
+def info_size_text(vol):
+    """Size of the Active viewer panel: X x Y x Z, then the number of frames
+    of a 4D image, not of a vector image (its components, see the Type)."""
+    size_str = f"{vol.shape3d[2]} x {vol.shape3d[1]} x {vol.shape3d[0]}"
+    if vol.num_timepoints > 1 and not getattr(vol, "is_vector", False):
+        size_str += f" x {vol.num_timepoints}"
+    return size_str
 
 class MainGUI:
     """
@@ -1449,7 +1466,7 @@ class MainGUI:
                 "info_name_number", f"({self.controller.image_number(target_id) or '?'})"
             )
         dpg.set_value("info_name_label", viewer.tag)
-        dpg.set_value("info_voxel_type", f"{vol.pixel_type}")
+        dpg.set_value("info_voxel_type", info_voxel_type_text(vol))
         if dpg.does_item_exist("input_info_unit"):
             if not dpg.is_item_focused("input_info_unit") and not dpg.is_item_active(
                 "input_info_unit"
@@ -1463,13 +1480,7 @@ class MainGUI:
                 f"({source_val})" if source_val and source_val != "Unknown" else "",
             )
             self._refresh_unit_sidecar_ui(vol)
-        if vol.num_timepoints > 1:
-            size_str = f"{vol.shape3d[2]} x {vol.shape3d[1]} x {vol.shape3d[0]} x {vol.num_timepoints}"
-            if getattr(vol, "is_dvf", False):
-                size_str += " (DVF)"
-        else:
-            size_str = f"{vol.shape3d[2]} x {vol.shape3d[1]} x {vol.shape3d[0]}"
-        dpg.set_value("info_size", size_str)
+        dpg.set_value("info_size", info_size_text(vol))
         dpg.set_value("info_spacing", fmt(vol.spacing, 4))
         dpg.set_value("info_origin", fmt(vol.origin, 2))
         dpg.set_value("info_matrix", vol.matrix_display_str)
@@ -1512,10 +1523,7 @@ class MainGUI:
             # 1. Update Voxel & Physical Coords
             if vs.camera.crosshair_voxel is not None:
                 if vol.num_timepoints > 1:
-                    t_val = int(vs.camera.crosshair_voxel[3])
-                    t_str = str(t_val)
-                    if getattr(vol, "is_dvf", False):
-                        t_str = ["dx", "dy", "dz"][t_val] if t_val < 3 else t_str
+                    t_str = frame_label(vol, vs.camera.crosshair_voxel[3])
                     dpg.set_value(
                         "info_vox",
                         f"{vs.camera.crosshair_voxel[0]:.1f} {vs.camera.crosshair_voxel[1]:.1f} "
