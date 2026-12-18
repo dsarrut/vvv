@@ -9,7 +9,7 @@
 ## Highlights
 
 - **Fast & Minimalist:** Instant startup, keyboard and command-line driven.
-- **Multi-Planar Reconstruction (MPR):** Seamless switching between Axial (`F1`), Coronal (`F2`), and Sagittal (`F3`) planes.
+- **Multi-Planar Reconstruction (MPR):** Seamless switching between Axial (`F1`), Sagittal (`F2`), and Coronal (`F3`) planes.
 - **Formats & 4D Support:** Reads standard medical formats (`.nii`, `.nii.gz`, `.mha`, `.mhd`, `.nrrd`, `.dcm`, etc.) and multi-frame 4D series (cardiac/respiratory phases).
 - **Sub-Pixel Synchronization:** Synchronize pan, zoom, and crosshair slices across multiple image viewers.
 - **Image Fusion & Overlays:** Alpha blending, checkerboard, difference maps, colormaps, and displacement vector fields (DVF).
@@ -18,7 +18,7 @@
 - **Measurement & Alignment:** 1D line profiles (`P`), 3D point landmarks, publication legends (`L`), and 6-DOF manual rigid registration.
 - **Sessions & Workspaces:** Save and reload full multi-viewer workspaces (`.vvw`), with automatic history.
 
-> **In-App Help:** Click the **"baby" icon** at the bottom-left of the application to display interactive guides, shortcuts, and tooltips directly inside the UI.
+> **In-App Help:** the **?** button at the bottom of the left column, or the <kbd>?</kbd> key, opens the help window (mouse controls, keyboard shortcuts, command-line examples). The **"baby" icon** next to it turns on Beginner Mode: tooltips and help buttons on every control.
 
 ---
 
@@ -113,6 +113,7 @@ Explore the detailed topic guides in [`user_docs/`](https://github.com/dsarrut/v
 - [14. Displacement Vector Fields (DVF)](https://github.com/dsarrut/vvv/blob/master/user_docs/doc_14_dvf.md)
 - [15. DICOM Browser](https://github.com/dsarrut/vvv/blob/master/user_docs/doc_15_dicom.md)
 - [16. Radiation Dose & DVH](https://github.com/dsarrut/vvv/blob/master/user_docs/doc_16_dose.md)
+- [17. Side-Car Files](https://github.com/dsarrut/vvv/blob/master/user_docs/doc_17_side_car_files.md)
 
 ---
 

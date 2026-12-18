@@ -8,7 +8,7 @@ The **Profiles** tool plots the voxel values along a line segment, e.g. to check
 
 ## Adding & Adjusting Profiles
 
-Open the **Profiles** tab of the nav column. The profiles belong to the image of the active viewer.
+Open the **Profiles** tab of the nav column. The profiles belong to the image of the active viewer. The tool is not available while MIP is on in that viewer.
 
 * **+** (or <kbd>P</kbd>): adds a horizontal profile line in the middle of the current slice (2/3 of the view width).
 * Drag an **endpoint** of the line to move it, or the **middle** of the line to move the whole segment.
@@ -26,7 +26,8 @@ The plot shows the values of the image along the line, versus the distance from 
 
 * **P1 (mm)** / **P2 (mm)**: the physical coordinates of the endpoints; type new values to move them. Their voxel coordinates are shown below.
 * The icons of the profile row (plot, horizontal, vertical, snap, go to), plus: move the profile to the **previous** / **next slice**, **copy** the profile to another image, and **delete**.
+* A color button sets the color of the profile.
 * **Fit**: rescales the plot to the data; **Lin** / **Log**: the Y axis scale (click to switch).
-* **Export**: saves the profile to a JSON file: for each point, the distance (mm), the value, the physical position, the voxel coordinates and whether it is inside the image.
+* **Export**: saves the profile to a JSON file (default name `profile_plugin_<profile name>.json`): for each point, the distance (mm), the value, the physical position, the voxel coordinates and whether it is inside the image.
 
 Pan and zoom in the plot with the mouse (drag, wheel), like any plot of vvv.

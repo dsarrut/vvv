@@ -67,8 +67,10 @@ def main(filepaths):
                 and "double" not in pixel_type.lower()
             ):
                 comp_str += " (RGB/RGBA)"
-            elif components > 1:
+            elif components == 3:
                 comp_str += " (Vector Field / DVF)"
+            elif components > 1:
+                comp_str += " (vector image, opened as 4D)"
             print(f"  Components: {comp_str}")
 
             # Calculate memory without loading the image

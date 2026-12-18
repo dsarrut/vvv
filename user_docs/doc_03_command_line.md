@@ -20,7 +20,12 @@ vvv patient_ct.nii.gz
 
 # Open multiple images in side-by-side viewports
 vvv ct.nii.gz spect.nii.gz dose.nii.gz
+
+# Open the DICOM series of a folder
+vvv path/to/dicom_folder/
 ```
+
+A folder is read as a DICOM series (see [DICOM](doc_15_dicom.md)).
 
 ---
 
@@ -112,7 +117,7 @@ vvv 4D frame_*.nii.gz
 vvv 4D phase*.nii.gz // ct.nii.gz
 ```
 
-* The tag can also be written `4D:`, `SEQ`, `SEQUENCE` (any case).
+* The tag can also be written `4D:`, `3D`, `3D:`, `SEQ`, `SEQ:`, `SEQUENCE`, `SEQUENCE:` (any case).
 * Without a tag, files are separate images, even when they have the same size.
 * A `4D` tag after an image starts a new item: `vvv ct.nii.gz 4D phase*.nii.gz` opens the CT and the sequence.
 
@@ -154,4 +159,16 @@ With several workspaces, all their images are loaded; the last workspace sets th
 | `--debug` | | FPS overlay with graph, debug messages, and stop on internal errors |
 | `--screenshots SHOTS.json` | | With one workspace: save the PNG screenshots listed in `SHOTS.json`, then exit (see [Workspaces](doc_04_workspaces_and_sessions.md)) |
 | `--help` | `-h` | Display the built-in CLI help text |
+
+---
+
+## `vvv_image_info`
+
+A second command, installed with VVV, prints the header of one or more images without loading the voxels (fast, even for large files):
+
+```bash
+vvv_image_info ct.nii.gz spect.mha
+```
+
+For each file: name, pixel type, size (`(4D)` for a 4D image), spacing, origin, direction matrix, number of components (`RGB/RGBA`, `Vector Field / DVF` for 3 float components, or `vector image, opened as 4D`) and memory size. Spacing, origin and matrix are printed in full precision: the shortest text that reads back as the exact stored value.
 

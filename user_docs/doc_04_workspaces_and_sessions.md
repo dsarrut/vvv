@@ -13,7 +13,9 @@ A workspace file stores the entire state of your session in a clean, human-reada
 * **Viewer Configurations**: Multi-viewer layout (1, 2 or 4 viewers), the active viewer, assigned images, slice orientations (Axial, Coronal, Sagittal), zoom, and pan.
 * **Synchronization Links**: Active synchronized viewer groups.
 * **Radiometry & Visualization**: Window/Level settings, colormaps, opacity, and threshold bounds.
-* **Analysis States**: Active landmarks and line profiles. Registration transforms are not stored: a transform saved next to its image (`ct.tfm`, a [side-car file](doc_17_side_car_files.md)) is applied again when the workspace is opened.
+* **Analysis States**: Active landmarks and line profiles.
+* **Registration Transforms**: a transform read from a [side-car file](doc_17_side_car_files.md) next to its image (`ct.tfm`) and left unchanged is not copied: the workspace only notes it, and the side-car file is read again when the workspace is opened. Any other transform, or an edited one, is saved in the workspace with its parameters and center.
+* **File Paths**: image paths are saved relative to the `.vvw` file, so a folder holding the workspace and its images can be moved or copied to another machine (on Windows, a file on another drive keeps its absolute path). The location of the workspace itself is saved with `~` for the home folder.
 
 ### Saving & Loading
 The **Workspace** icons of the nav column and the **Workspace** menu:
@@ -31,13 +33,27 @@ The **Workspace** icons of the nav column and the **Workspace** menu:
 
 ---
 
+## Automatic History
+
+Without a workspace, VVV still remembers how each image was displayed. When an image is opened again, its last state is restored:
+* the camera (slice, zoom, pan, orientation) and the display (window / level, colormap),
+* the sync groups (position and window / level),
+* the state of the plugins that keep one (e.g. the DVF display).
+
+Overlays and ROIs are not stored. The state is dropped when the image size, spacing or origin has changed since (e.g. a cropped or resampled file).
+
+The history is the file `history.json` in `~/.config/vvv/` (`%APPDATA%\VVV` on Windows). It keeps the last 100 images. It is saved on exit when **File → Auto-Save History on Exit** is checked. Start with `vvv --no-history` to open the images with the default display (the history is not read, but it is still saved on exit).
+
+---
+
 ## Exporting High-Resolution Screenshots
 
 VVV provides flexible tools for exporting clean, publication-ready figures:
 
 ### 1. Interactive Screenshot
 * Click the **Screenshot** icon (camera icon at the right of the menu bar).
-* **macOS & Windows**: Automatically copied directly to your system clipboard ready to paste into documents or presentation slides.
+* **macOS**: copied to the clipboard, ready to paste into documents or slides.
+* **Windows**: copied to the clipboard when `pywin32` is installed (`pip install pywin32`, not installed with VVV); otherwise the image is saved to a file, as on Linux below.
 * **Linux**:
   * Copying directly to the clipboard uses `xclip` (on X11) or `wl-clipboard` (`wl-copy` on Wayland). These system utilities cannot be installed via `pip`:
     ```bash

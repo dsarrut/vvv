@@ -41,7 +41,7 @@ One file can hold the unit and the labels:
 
 ## The Transform Side-Car
 
-* **Applied at each load**: when `ct.tfm` (or `ct.mat`) is next to `ct.nii.gz`, the image is shown with this transform every time it is loaded, also from a workspace (a workspace does not store transforms).
+* **Applied at each load**: when `ct.tfm` (or `ct.mat`) is next to `ct.nii.gz`, the image is shown with this transform every time it is loaded, also from a workspace (a workspace does not copy an unchanged side-car transform: it notes it, and reads the file again when opened).
 * **Shown in the Transform panel**: the file name, followed by `(side-car)`; hover it to see its full path.
 * **Unload**: the <kbd>×</kbd> icon of the Transform panel removes the transform; the image is shown as read from disk. The file is kept, so the transform is applied again at the next load: rename or delete the file to stop that.
 * **Another transform**: a transform file loaded with the Load icon replaces the side-car for this session.

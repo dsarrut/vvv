@@ -32,7 +32,7 @@ The Dose plugin is strictly dedicated to volumes representing absorbed dose or d
 
 ### Automatic Dose Target
 
-When active, the tool indicates its target dose volume (`Target: <Image Name>`):
+When active, the tool indicates its target dose volume, with its role and unit (`Target: [Overlay] dose.nii.gz (Gy)`):
 
 * If a Fusion overlay represents a dose (e.g. anatomical CT base with RTDOSE overlay), the tool automatically targets the **overlay** layer.
 * If the base image is a dose volume, it targets the **base** image.
@@ -62,7 +62,7 @@ The rows of the **Intensity Scaling & Normalization** block:
 ### Actions: Bake & Reset
 
 * **Bake**: Permanently applies the current effective scaling multiplier to the voxel data in memory and resets the virtual multiplier to $1.0$ (useful prior to saving or exporting).
-* **Reset**: Resets scale factor to $1.0$ and clears any active normalization mode back to absolute physical dose.
+* **Reset**: Resets scale factor to $1.0$ and clears any active normalization mode back to absolute physical dose. After a **Bake**, it also brings the voxel values back to the original ones.
 
 ---
 
@@ -89,15 +89,15 @@ Below the header, each isodose level is listed with individual controls:
 
 * **Checkbox**: Toggle visibility of that specific isodose curve / colorwash band on and off.
 * **Color Swatch**: Click the colored square to open the color picker and customize the contour line and shading color.
-* **Value Input**: Edit the threshold value (in $\%$ for normalized dose, or in $\text{Gy}$ for absolute dose).
-* **Unit Label**: Displays `%` or physical dose unit.
+* **Value Input**: Edit the level, always in $\%$ of the reference dose: the prescription, the ROI mean, or the image maximum (in **Max** and in **Absolute** mode).
+* **Unit Label**: always `%`.
 * **✕ (Delete)**: Removes the level.
 
 ---
 
 ## 4. Working with Multi-Modal Datasets (CT + RTDOSE)
 
-In typical radiotherapy workflows (e.g. using data from the `data/head_neck` sample):
+In a typical radiotherapy workflow:
 
 1. **Load Anatomy & Dose**:
    * Load the planning CT as the base image.
@@ -130,7 +130,7 @@ Clicking **Show DVH** in the Dose sidebar opens the dedicated analysis window (t
   * **Cumulative ($c\text{DVH}$)**: Standard integral dose-volume curve ($V(D)$ showing the percentage or volume receiving at least dose $D$).
   * **Differential ($d\text{DVH}$)**: Differential histogram showing volume per dose interval.
 * **Volume Axis**: Toggle between relative percentage (**Volume: %**) and absolute physical volume in cubic centimeters (**Volume: $\text{cm}^3$**).
-* **Dose Axis**: Toggle between absolute physical dose in Gray (**Dose: Gy**) and relative percentage of prescription reference dose (**Dose: %**).
+* **Dose Axis**: Toggle between the dose in the unit of the image (**Dose: Gy**, or `Dose: Gy/h`, ... for another unit) and relative percentage of the reference dose (**Dose: %**).
 * **Interactive Legend**: Toggle the plot legend on or off, and position it across any corner (**Top-Right**, **Top-Left**, **Bottom-Right**, **Bottom-Left**) or outside the plotting area (**Outside**).
 * **Refresh**: computes the DVH again (e.g. after the ROIs or the dose changed). A line at the top shows the dose image (`Dose: <name>`).
 * **Fit** (expand icon): Instantly rescales and pans the graph axes to fit all active curves comfortably.
@@ -158,6 +158,8 @@ The table below the graph reports standard radiation oncology indices for all vi
 | **D98 (Gy)** | Dose received by $98\%$ of the volume (near-minimum dose / target coverage metric). |
 | **D50 (Gy)** | Median dose received by $50\%$ of the volume. |
 | **D2 (Gy)** | Dose received by $2\%$ of the volume (near-maximum / hot spot dose metric). |
+
+The dose columns show the unit of the image (`Mean (Gy/h)` for a dose-rate image).
 
 * **Interactive Column Sorting**: Click any column header (**Structure**, **Vol**, **Min**, **Mean**, **Max**, **D98**, **D50**, **D2**) to sort rows in ascending or descending order. Tri-state sorting cycles through Ascending $\rightarrow$ Descending $\rightarrow$ Original order.
 * **CSV Export**: Click the export icon to save both the summary metrics table and the full high-resolution dose-volume curves to a standard CSV spreadsheet file. Active structure filters and column sort orders are preserved in the export.

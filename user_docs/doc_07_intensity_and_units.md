@@ -34,7 +34,13 @@ Below the W/L controls, an interactive real-time histogram plots the voxel inten
 * **Bar / Line**: Shows the current histogram style (bars or line); click to switch.
 * **Lin / Log**: Shows the current frequency scale (linear or logarithmic); click to switch.
 * **X center / X width / Y max**: the histogram view (center and width of the X axis, height of the Y axis): drag or type a value to change it. <kbd>Ctrl</kbd> + wheel on the plot zooms it.
-* **Popout ()**: Opens the histogram in an enlarged standalone window for high-precision inspection.
+* **Popout ()**: Opens the histogram in an enlarged standalone window for high-precision inspection. It also shows the color scale of the window, and in bar mode the number of bins (32 to 1024, default 256).
+
+### Default Window/Level
+When an image is opened (without a saved [history](doc_04_workspaces_and_sessions.md#automatic-history) state):
+* **CT** (DICOM modality CT, or values from below −500 to above 1000): a CT window chosen from the values (soft tissue, bone, lung or brain).
+* **SUV / SUL**: the `PET: [0 - 10]` preset.
+* **Other images**: the 2nd to 98th percentile of the values.
 
 ---
 
@@ -47,13 +53,16 @@ VVV tracks physical calibrated units attached to image metadata:
 | **HU** | CT | Hounsfield Units (air: $-1000$, water: $0$, bone: $+1000$) |
 | **SUV** | PET | Standardized Uptake Value |
 | **SUL** | PET | SUV normalized by Lean Body Mass |
-| **Gy** | Radiotherapy | Absorbed radiation dose in Gray |
-| **Bq/mL**, **kBq/mL** | Nuclear Medicine | Absolute radioactivity concentration |
+| **SUVbw**, **SUVlbm**, **SUVbsa** | PET | SUV by body weight, lean body mass, or body surface area |
+| **Gy**, **cGy**, **mGy** | Radiotherapy | Absorbed radiation dose |
+| **Bq/mL**, **kBq/mL**, **MBq/mL** | Nuclear Medicine | Absolute radioactivity concentration |
 | **Bq**, **kBq**, **MBq** | Nuclear Medicine | Activity per voxel: the sum over the image is the total activity |
 | **counts** | SPECT / PET | Raw acquisition counts |
 | **a.u.** | MRI / Other | Arbitrary / relative units |
 | **Gy/h**, **Gy/s**, **mGy/h** | Dosimetry | Dose rate |
 | **Bq·s**, **Bq·s/mL** | Dosimetry | Time-integrated activity (TIA), per voxel or per mL |
+
+The units above are recognized in a side-car file whatever their case (`bqml` is read as `Bq/mL`). The unit menu offers the most common ones; any other text is accepted as the unit.
 
 > [!TIP]
 > You can assign or modify the unit anytime in the **Active Viewer** panel using the dropdown arrow <kbd>▾</kbd> beside the **Unit** field. The unit is kept in a `.json` [side-car file](doc_17_side_car_files.md) next to the image (`ct.json` for `ct.nii.gz`): use the save icon next to the unit to write it without saving the image.

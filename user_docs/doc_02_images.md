@@ -17,9 +17,11 @@ VVV relies on SimpleITK and native loaders to read standard medical imaging and 
 | **NRRD** | `.nrrd`, `.nhdr` | Nearly Raw Raster Data |
 | **DICOM** | Directory or `.dcm` | CT, MR, PET, RT-Dose, RT-Struct series |
 | **4D Sequences** | `.nii.gz`, `.mha` | Dynamic/cardiac series, 4D respiratory phases |
-| **Displacement Fields (DVF)** | `.nii.gz`, `.mhd` | 3D deformation vector fields (3-component displacement) |
+| **Displacement Fields (DVF)** | `.nii.gz`, `.mhd` | 3D deformation vector fields: 3 float components per voxel; shown as a 4D image (one component per frame) by default, see [DVF](doc_14_dvf.md) |
 | **Vector Images** | `.mha`, `.mhd`, `.nii.gz` | Other multi-component images (e.g. spectral images), opened as 4D images with one component per frame |
 | **Scientific Images** | `.tif`, `.png`, `.jpg` | 2D/3D microscopy or biomedical images |
+| **Detector Images** | `.edf`, `.cbf`, `.hst`, `.his` | Synchrotron and flat-panel detector images (several 2D files are stacked into a 3D image) |
+| **AVS** | `.xdr` | AVS field files (read when SimpleITK cannot read the file) |
 
 ---
 
@@ -76,7 +78,7 @@ When clicking on any viewport, it becomes the **Active Viewer** (highlighted bor
 ### Physical Metadata & Base/Fusion Toggle
 * **⇄ (Toggle Base / Fusion Info)**: the icon button `⇄` left of the image name (enabled when the active viewer has a Fusion overlay) toggles the panel between the **Base image** metadata and the **Fusion overlay image** metadata (the viewer display does not change). The image number `(n)` follows it.
 * **Type**: Voxel data type (e.g. `int16`, `float32`).
-* **Unit**: Physical intensity unit. Click the dropdown arrow <kbd>▾</kbd> to assign presets (`HU`, `SUV`, `SUL`, `Bq/mL`, `kBq/mL`, `Gy`, `counts`, `a.u.`) or type a custom unit (`?` = unknown). Its source follows in brackets, e.g. `(ct.json)`: the unit is kept in a [side-car file](doc_17_side_car_files.md) next to the image. After a change, a save icon writes the unit alone to that file.
+* **Unit**: Physical intensity unit. Click the dropdown arrow <kbd>▾</kbd> to assign presets (`HU`, `SUV`, `SUL`, `Bq/mL`, `kBq/mL`, `Bq` per voxel, `Gy`, `Gy/h`, `Gy/s`, `counts`, `a.u.`) or type any other unit (`?` = unknown; see [Intensity & Units](doc_07_intensity_and_units.md)). Its source follows in brackets, e.g. `(ct.json)`: the unit is kept in a [side-car file](doc_17_side_car_files.md) next to the image. After a change, a save icon writes the unit alone to that file.
 * **Size**: Voxel grid dimensions $(N_x \times N_y \times N_z)$.
 * **Spacing**: Physical voxel spacing $(\Delta x, \Delta y, \Delta z)$ in mm.
 * **Origin**: Real-world physical origin $(X_0, Y_0, Z_0)$ in mm.

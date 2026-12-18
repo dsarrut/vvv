@@ -1,6 +1,6 @@
 # Displacement Vector Fields (DVF)
 
-VVV shows 3D Displacement Vector Fields (DVF), e.g. from a deformable image registration or a motion model: images with 3 components per voxel (the displacement Δx, Δy, Δz in mm).
+VVV shows 3D Displacement Vector Fields (DVF), e.g. from a deformable image registration or a motion model: images with 3 float components per voxel (the displacement Δx, Δy, Δz in mm). An image with 3 or 4 integer components opens as RGB, and other multi-component images open as 4D (see [Images](doc_02_images.md)).
 
 ![DVF Interface](images/doc_14_dvf_layout.png)
 

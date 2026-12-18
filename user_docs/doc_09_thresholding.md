@@ -28,6 +28,6 @@ The **Image Generation** section turns the range into a new image:
 
 * **BG range** / **FG range**: the voxels outside the range (`< Min OR > Max`) and inside it (`[Min ... Max]`).
 * **BG** / **FG**: for each, **Constant** (a fixed value, 0 and 1 by default: a binary mask) or **Image** (the original voxel value is kept).
-* **Create Image**: computes the new image (all frames of a 4D image) in the background and adds it to the image list as `Thr: <image name>`.
+* **Create Image**: computes the new image (all frames of a 4D image) in the background and adds it to the image list as `Thr: <image name>`. It keeps the unit of the source image.
 
 The new image is in memory only: save it from the **Images** tab (save icon) if you want to keep it. To use it as an ROI, save it, then open it with **Open mask...** in the ROI tab.

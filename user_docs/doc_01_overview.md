@@ -28,9 +28,9 @@
 
 ## Interface Layout
 
-* **Menu bar** (top): the **File**, **Workspace** and **System** menus; the status messages and the path of the active image; at the right, the screenshot and layout icons.
+* **Menu bar** (top): the **File**, **Workspace** and **System** menus; the status messages and the path of the active image (click it to copy it); at the right, the screenshot and layout icons.
 * **Viewers** (main area): 2D slices (Axial, Coronal, Sagittal), or a MIP projection.
-* **Nav column** (left): one button per tool: **Images**, **Sync**, **Fusion**, then **Intensity**, **ROIs**, **Threshold**, **Profiles**, **Landmarks**, **Transform**, **MIP**, **DVF**, **Dose**, ... The button of a tool that does not apply to the current image (e.g. Dose without a dose image) is muted, but still opens its panel. Below: the **Workspace** icons (open, save, save as, reload) and, at the bottom, **Settings**, **Beginner mode** and **Help**.
+* **Nav column** (left): one button per tool: **Images**, **Sync**, **Fusion**, then **Intensity**, **Profiles**, **Landmarks**, **Threshold**, **Transform**, **ROIs**, **Dose**, **MIP**, **DVF** The button of a tool that does not apply to the current image (e.g. Dose without a dose image) is muted, but still opens its panel. Below: the **Workspace** icons (open, save, save as, reload) and, at the bottom, **Settings**, **Beginner mode** and **Help**.
 * **Side panels** (next to the nav column): the panel of the selected tool, then the **Active Viewer** panel (the image metadata and display options) and the **Crosshair** panel (position, voxel value). Click the title of the Active Viewer or Crosshair panel (or its arrow) to fold it, leaving more room for the tool panel; the Crosshair panel folds by itself when the window is less than 800 px high, and unfolds when it grows back. Some tools (ROIs, Transform, Dose, Intensity) hide the Active Viewer panel to get more room.
 
 The first time, the window opens at 85 % of the screen; then it keeps its last size.
@@ -64,7 +64,7 @@ The first time, the window opens at 85 % of the screen; then it keeps its last s
 | <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd> | Link (or unlink) all images, spatially / for Window/Level |
 | <kbd>K</kbd> | Pixelated zoom (nearest neighbor) on / off |
 | <kbd>L</kbd> / <kbd>G</kbd> / <kbd>A</kbd> / <kbd>B</kbd> | Color legend / voxel grid / axis guide / scalebar |
-| <kbd>H</kbd> | Hide / show the annotations (crosshair, axis, scalebar, file name, profiles, contours) |
+| <kbd>H</kbd> | Hide / show the annotations (crosshair, mouse tracker, axis, scalebar, file name, profiles, contours; the voxel grid is turned off) |
 | <kbd>M</kbd> | MIP on / off |
 | <kbd>P</kbd> | Add a profile line |
 | <kbd>Space</kbd> | Add a landmark at the crosshair |
