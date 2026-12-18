@@ -20,6 +20,7 @@ class TransformIO:
 
         # --- 1. Hand-parse simple text arrays ---
         if filepath.lower().endswith(".mat") or filepath.lower().endswith(".txt"):
+            R = offset = None
             try:
                 arr = np.loadtxt(filepath).flatten()
                 if len(arr) == 16:
@@ -35,41 +36,34 @@ class TransformIO:
                     # 3x3 rotation matrix only
                     R = arr.reshape(3, 3)
                     offset = np.zeros(3)
-                else:
-                    raise ValueError("Unsupported matrix size")
-
-                # Snap it back to perfect orthogonality using SVD
-                U, _, Vt = np.linalg.svd(R)
-                R_ortho = U @ Vt
-
-                # Ensure it's a true rotation (determinant must be +1, not -1 reflection)
-                if np.linalg.det(R_ortho) < 0:
-                    U[:, -1] *= -1
-                    R_ortho = U @ Vt
-
-                C = (
-                    np.array(fallback_center, dtype=np.float64)
-                    if fallback_center is not None
-                    else np.zeros(3)
-                )
-                # In ITK Euler3DTransform: p' = R @ (p - C) + C + T = R @ p + (C + T - R @ C).
-                # Therefore, offset = C + T - R @ C => T = offset - C + R @ C
-                T = offset - C + R_ortho @ C
-
-                disk_transform = sitk.Euler3DTransform()
-                disk_transform.SetCenter(C.tolist())
-                disk_transform.SetMatrix(R_ortho.flatten().tolist())
-                disk_transform.SetTranslation(T.tolist())
             except Exception:
-                pass  # Fall through to standard Elastix/ITK parsers
+                pass  # Not a plain matrix: the Elastix / ITK parsers below
+
+            if R is not None:
+                # Checked outside the try: a refused matrix is an error, not
+                # a reason to try the other parsers
+                disk_transform = TransformIO._rigid_from_matrix(
+                    R, offset, fallback_center, filepath
+                )
 
         # --- 2. Try to parse as an Elastix Parameter File ---
+        elastix_error = None
         if disk_transform is None:
             try:
                 with open(filepath, "r") as f:
                     content = f.read()
 
-                if "TransformParameters" in content and "CenterOfRotationPoint" in content:
+                kind = re.search(r'\(Transform\s+"(\w+)"\)', content)
+                if (
+                    kind
+                    and kind.group(1) != "EulerTransform"
+                    and "TransformParameters" in content
+                ):
+                    elastix_error = (
+                        f"{os.path.basename(filepath)}: Elastix {kind.group(1)}; "
+                        "vvv reads the rigid EulerTransform only"
+                    )
+                elif "TransformParameters" in content and "CenterOfRotationPoint" in content:
                     params_match = re.search(r"\(TransformParameters(.*?)\)", content)
                     center_match = re.search(r"\(CenterOfRotationPoint(.*?)\)", content)
                     if params_match and center_match:
@@ -88,6 +82,8 @@ class TransformIO:
                         )
             except Exception:
                 pass
+        if elastix_error:
+            raise ValueError(elastix_error)
 
         # --- 3. Fallback to standard ITK Transform Reader ---
         if disk_transform is None:
@@ -117,6 +113,35 @@ class TransformIO:
             return euler
         except Exception:
             return disk_transform
+
+    @staticmethod
+    def _rigid_from_matrix(R, offset, fallback_center=None, filepath=""):
+        """Euler3DTransform from a 3x3 matrix R and an offset (p' = R p +
+        offset), as read from a .mat / .txt file. Refused, as for the ITK
+        files, when R has a scaling, shear or reflection: vvv handles rigid
+        transforms only (doc 12, doc 17)."""
+        name = os.path.basename(filepath) or "matrix"
+        R = np.asarray(R, dtype=np.float64)
+        if not np.allclose(R.T @ R, np.eye(3), atol=1e-4) or np.linalg.det(R) < 0:
+            raise ValueError(
+                f"{name}: the matrix has a scaling, shear or reflection; vvv "
+                "handles rigid transforms (rotation + translation) only"
+            )
+        U, _, Vt = np.linalg.svd(R)  # remove the rounding noise
+        R_ortho = U @ Vt
+        C = (
+            np.array(fallback_center, dtype=np.float64)
+            if fallback_center is not None
+            else np.zeros(3)
+        )
+        # In ITK Euler3DTransform: p' = R @ (p - C) + C + T = R @ p + (C + T - R @ C).
+        # Therefore, offset = C + T - R @ C => T = offset - C + R @ C
+        T = np.asarray(offset, dtype=np.float64) - C + R_ortho @ C
+        rigid = sitk.Euler3DTransform()
+        rigid.SetCenter(C.tolist())
+        rigid.SetMatrix(R_ortho.flatten().tolist())
+        rigid.SetTranslation(T.tolist())
+        return rigid
 
     @staticmethod
     def _rigid_from_itk(t, filepath=""):

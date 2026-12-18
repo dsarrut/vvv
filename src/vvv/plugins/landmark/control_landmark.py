@@ -10,6 +10,7 @@ import dearpygui.dearpygui as dpg
 from vvv.config import ROI_COLORS
 from vvv.plugins.plugin_api import PluginAPI, PluginTagMixin
 from vvv.ui.file_dialog import open_file_dialog, save_file_dialog
+from vvv.utils import image_file_stem
 from vvv.ui.ui_components import name_matches, next_sort_order, sort_by_name
 from .landmark_state import Landmark
 
@@ -597,7 +598,11 @@ class LandmarkPluginController(PluginTagMixin):
 
     def on_btn_save_as_clicked(self, sender, app_data, user_data) -> None:
         vs_id = self._get_active_vs_id()
-        default_name = f"landmarks_{vs_id}.json" if vs_id else "landmarks.json"
+        default_name = (
+            f"landmarks_{image_file_stem(self._api.get_image_name(vs_id))}.json"
+            if vs_id and self._api
+            else "landmarks.json"
+        )
         file_path = save_file_dialog(
             "Save Landmarks As (.json, .csv)", default_name=default_name
         )

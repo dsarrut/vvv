@@ -22,7 +22,7 @@ Open the **Landmarks** tab of the nav column. The landmarks belong to the image 
 **+**, **Enhanced visualization** (larger markers on the nearby slices with depth arrows `^` / `v`, high-contrast labels, a longer slice range), **Load**, **Save**, **Save As**, **Reload** (shown when the file changed on disk), then the file name.
 
 * **Load**: a `.json` or `.csv` file.
-* **Save** / **Save As**: the format follows the extension: `.json` (default name `landmarks_<image>.json`) or `.csv` (columns `ID, Name, X_mm, Y_mm, Z_mm, Color_R, Color_G, Color_B, Color_A, ...`).
+* **Save** / **Save As**: the format follows the extension: `.json` (default name `landmarks_<image>.json`, e.g. `landmarks_ct.json` for `ct.nii.gz`) or `.csv` (columns `ID, Name, X_mm, Y_mm, Z_mm, Color_R, Color_G, Color_B, Color_A, ...`).
 
 ### Listing and batch actions
 * **Name filter**: type part of a name to list only the matching landmarks; **`!`** inverts the filter, **X** clears it, the sort button orders the list (A→Z, Z→A, off), and the count shows listed / total.

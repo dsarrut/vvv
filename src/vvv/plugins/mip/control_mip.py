@@ -729,7 +729,10 @@ class MIPPluginController(PluginTagMixin):
 
         from vvv.ui.file_dialog import save_file_dialog
 
-        default_name = f"mip_rotation_{viewer.image_id}.gif"
+        from vvv.utils import image_file_stem
+
+        image_name = self._api.get_image_name(viewer.image_id)
+        default_name = f"mip_rotation_{image_file_stem(image_name)}.gif"
         file_path = save_file_dialog(
             title="Save MIP Rotation Movie", default_name=default_name
         )
