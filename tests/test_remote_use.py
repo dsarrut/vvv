@@ -87,7 +87,8 @@ def test_selection_to_paths():
     assert fd.selection_to_paths(empty) is None
     # Directory
     d = {"file_path_name": "/d/sub/", "current_path": "/d/sub", "selections": {}}
-    assert fd.selection_to_paths(d, is_directory=True) == "/d/sub"
+    # normpath: "\\d\\sub" on Windows
+    assert fd.selection_to_paths(d, is_directory=True) == os.path.normpath("/d/sub")
     # Save: the typed name, the "all files" filter removed
     s = {"file_path_name": "/d/new.vvw.*", "current_path": "/d", "selections": {}}
     assert fd.selection_to_paths(s, save=True) == "/d/new.vvw"
